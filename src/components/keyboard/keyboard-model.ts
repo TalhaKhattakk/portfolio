@@ -328,16 +328,15 @@ export class KeyboardModel {
     ctx.textBaseline = 'middle';
     ctx.font = `500 108px ${this.screenFont}`;
     ctx.letterSpacing = '-2px';
-    // The tilted view flattens the screen, so letters are drawn narrower to look natural
+    // The tilted view flattens the screen and slants its left side, so letters are
+    // drawn narrower and leaning slightly back to look natural
     const textWidth = ctx.measureText(this.text).width;
     const squeeze = Math.min(0.76, (width - 130) / Math.max(textWidth, 1));
-    const left = (width - textWidth * squeeze) / 2;
     ctx.save();
-    ctx.translate(left, height / 2 + 6);
-    ctx.scale(squeeze, 1);
+    ctx.transform(squeeze, 0, 0.12, 1, 56, height / 2 + 6);
     ctx.fillText(this.text, 0, 0);
+    if (caret) ctx.fillRect(textWidth + 12, -58, 8, 104);
     ctx.restore();
-    if (caret) ctx.fillRect(left + textWidth * squeeze + 10, 36, 6, height - 72);
     texture.needsUpdate = true;
   }
 
