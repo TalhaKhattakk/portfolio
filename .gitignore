@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files, which can hold private keys
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Editor, system and local tool files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.vercel/
+.claude/
+AGENTS.md
+CLAUDE.md
