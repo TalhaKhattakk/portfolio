@@ -18,10 +18,12 @@ function Keyboard({ calm, active }: { calm: boolean; active: boolean }) {
   useEffect(() => {
     let built: KeyboardModel | null = null;
     let cancelled = false;
-    const font = getComputedStyle(document.documentElement).getPropertyValue('--font-geist-mono');
-    document.fonts.load(`700 100px ${font}`).finally(() => {
+    const styles = getComputedStyle(document.documentElement);
+    const keyFont = styles.getPropertyValue('--font-geist-mono');
+    const screenFont = styles.getPropertyValue('--font-inter');
+    Promise.all([document.fonts.load(`600 72px ${keyFont}`), document.fonts.load(`500 100px ${screenFont}`)]).finally(() => {
       if (cancelled) return;
-      built = new KeyboardModel(font, gl.capabilities.getMaxAnisotropy(), calm);
+      built = new KeyboardModel(keyFont, screenFont, gl.capabilities.getMaxAnisotropy(), calm);
       modelRef.current = built;
       setModel(built);
     });

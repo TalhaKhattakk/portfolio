@@ -8,6 +8,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 const ACCENT = '#ff6a2b';
 const CREAM = '#f3ece0';
 const MAX_TEXT = 22;
+const OWNER = 'Talha Khattak';
 
 type KeyDef = { id: string; label: string; w: number };
 type Key = {
@@ -80,7 +81,8 @@ export class KeyboardModel {
   private accent = new THREE.Color(ACCENT);
 
   constructor(
-    private font: string,
+    private keyFont: string,
+    private screenFont: string,
     anisotropy: number,
     private calm: boolean,
   ) {
@@ -143,7 +145,7 @@ export class KeyboardModel {
 
     if (calm) {
       this.intro = [];
-      this.text = 'TALHA KHATTAK';
+      this.text = OWNER;
     }
     this.drawDisplay();
   }
@@ -185,7 +187,7 @@ export class KeyboardModel {
           const line = Math.floor(n / GRID);
           n++;
           ctx.fillStyle = isAccent || isCream ? '#0c0b0a' : CREAM;
-          ctx.font = `600 ${def.label.length > 1 ? 40 : 72}px ${this.font}`;
+          ctx.font = `600 ${def.label.length > 1 ? 40 : 72}px ${this.keyFont}`;
           ctx.fillText(def.label, (col + 0.5) * CELL, (line + 0.53) * CELL);
           const plane = new THREE.PlaneGeometry(0.6, 0.6);
           const uv = plane.attributes.uv;
@@ -239,7 +241,7 @@ export class KeyboardModel {
     }
     if (id === 'backspace') this.text = this.text.slice(0, -1);
     else if (id === 'escape' || id === 'enter') this.text = '';
-    else if (id.length === 1 && this.text.length < MAX_TEXT) this.text += id.toUpperCase();
+    else if (id.length === 1 && this.text.length < MAX_TEXT) this.text += !this.text || this.text.endsWith(' ') ? id.toUpperCase() : id;
     return true;
   }
 
@@ -256,12 +258,12 @@ export class KeyboardModel {
     // Types the name once the keys have landed
     if (this.intro.length && t > 1.9 + (5 - this.intro.length) * 0.17) {
       this.type(this.intro.shift()!, false);
-      if (!this.intro.length) this.text = 'TALHA KHATTAK';
+      if (!this.intro.length) this.text = OWNER;
     }
     // Back to the name after a quiet spell, and a slow ripple while nobody is touching it
     if (this.userTyped && t - this.lastAction > 9) {
       this.userTyped = false;
-      this.text = 'TALHA KHATTAK';
+      this.text = OWNER;
     }
     if (!this.calm && !this.hover && t > 3 && t - this.lastAction > 3.2) {
       const k = this.keys[Math.floor(Math.random() * this.keys.length)];
@@ -324,10 +326,18 @@ export class KeyboardModel {
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = ACCENT;
     ctx.textBaseline = 'middle';
-    ctx.font = `700 104px ${this.font}`;
-    const space = width - 130;
-    ctx.fillText(this.text, 48, height / 2 + 6, space);
-    if (caret) ctx.fillRect(60 + Math.min(ctx.measureText(this.text).width, space), 40, 44, height - 80);
+    ctx.font = `500 108px ${this.screenFont}`;
+    ctx.letterSpacing = '-2px';
+    // The tilted view flattens the screen, so letters are drawn narrower to look natural
+    const textWidth = ctx.measureText(this.text).width;
+    const squeeze = Math.min(0.76, (width - 130) / Math.max(textWidth, 1));
+    const left = (width - textWidth * squeeze) / 2;
+    ctx.save();
+    ctx.translate(left, height / 2 + 6);
+    ctx.scale(squeeze, 1);
+    ctx.fillText(this.text, 0, 0);
+    ctx.restore();
+    if (caret) ctx.fillRect(left + textWidth * squeeze + 10, 36, 6, height - 72);
     texture.needsUpdate = true;
   }
 
