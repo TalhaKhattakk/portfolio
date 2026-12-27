@@ -1,0 +1,343 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/**
+ * A mechanical keyboard built entirely in code. One key unit is 1 world unit.
+ * The React side only feeds it time, pointer position and typed characters.
+ */
+const ACCENT = '#ff6a2b';
+const CREAM = '#f3ece0';
+const MAX_TEXT = 22;
+
+type KeyDef = { id: string; label: string; w: number };
+type Key = {
+  id: string;
+  x: number;
+  z: number;
+  w: number;
+  group: THREE.Group;
+  material: THREE.MeshStandardMaterial;
+  glow: number;
+  y: number;
+  v: number;
+  held: number;
+  delay: number;
+};
+type Wave = { x: number; z: number; start: number };
+
+const letters = (s: string): KeyDef[] => [...s].map((c) => ({ id: c.toLowerCase(), label: c, w: 1 }));
+const ROWS: KeyDef[][] = [
+  [{ id: 'escape', label: 'esc', w: 1 }, ...letters('1234567890'), { id: 'backspace', label: 'del', w: 1.5 }],
+  [{ id: 'tab', label: 'tab', w: 1.25 }, ...letters('QWERTYUIOP'), { id: '-', label: '-', w: 1.25 }],
+  [{ id: 'capslock', label: 'caps', w: 1.5 }, ...letters('ASDFGHJKL'), { id: 'enter', label: 'enter', w: 2 }],
+  [{ id: 'shift', label: 'shift', w: 2 }, ...letters('ZXCVBNM,.'), { id: '/', label: '/', w: 1.5 }],
+  [
+    { id: 'control', label: 'ctrl', w: 1.25 },
+    { id: 'alt', label: 'alt', w: 1.25 },
+    { id: ' ', label: '', w: 6.5 },
+    { id: 'fn', label: 'fn', w: 1.25 },
+    { id: 'arrowleft', label: '<', w: 1.125 },
+    { id: 'arrowright', label: '>', w: 1.125 },
+  ],
+];
+const NAME = new Set(['t', 'a', 'l', 'h']);
+const ROW_WIDTH = 12.5;
+
+function capGeometry(w: number) {
+  const g = new RoundedBoxGeometry(w - 0.07, 0.72, 0.93, 4, 0.1);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = (p.getY(i) + 0.36) / 0.72; // 0 at the bottom, 1 at the top
+    p.setX(i, p.getX(i) * (1 - (0.2 * t) / w));
+    p.setZ(i, p.getZ(i) * (1 - 0.2 * t));
+  }
+  return g;
+}
+
+function canvasTexture(width: number, height: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return { ctx: canvas.getContext('2d')!, texture };
+}
+
+export class KeyboardModel {
+  readonly group = new THREE.Group();
+  private keys: Key[] = [];
+  private byId = new Map<string, Key>();
+  private waves: Wave[] = [];
+  private time = 0;
+  private lastAction = 0;
+  private hover: { x: number; z: number } | null = null;
+  private text = '';
+  private userTyped = false;
+  private intro = [...'talha'];
+  private drawn = '';
+  private knob = new THREE.Group();
+  private display;
+  private accent = new THREE.Color(ACCENT);
+
+  constructor(
+    private font: string,
+    anisotropy: number,
+    private calm: boolean,
+  ) {
+    const body = new THREE.MeshStandardMaterial({ color: '#2a241f', metalness: 0.6, roughness: 0.4 });
+    const deck = new THREE.MeshStandardMaterial({ color: '#0a0908', metalness: 0.3, roughness: 0.7 });
+
+    const chassis = new THREE.Mesh(new RoundedBoxGeometry(13.5, 0.95, 7.5, 6, 0.3), body);
+    chassis.position.set(0, -0.6, -0.55);
+    const well = new THREE.Mesh(new RoundedBoxGeometry(12.8, 0.1, 5.25, 3, 0.05), deck);
+    well.position.set(0, -0.12, 0.35);
+    this.group.add(chassis, well);
+
+    this.buildKeys(anisotropy);
+
+    // Screen strip along the back edge
+    this.display = canvasTexture(1536, 176);
+    this.display.texture.anisotropy = anisotropy;
+    const frame = new THREE.Mesh(new RoundedBoxGeometry(10.4, 0.34, 1.32, 4, 0.12), deck);
+    const glass = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 1.146),
+      new THREE.MeshBasicMaterial({ map: this.display.texture, toneMapped: false }),
+    );
+    glass.rotation.x = -Math.PI / 2;
+    glass.position.y = 0.175;
+    const screen = new THREE.Group();
+    screen.add(frame, glass);
+    screen.position.set(-1.2, 0.03, -3.25);
+    screen.rotation.x = 0.16;
+    this.group.add(screen);
+
+    // Dial, turned by page scroll
+    const dial = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.6, 0.66, 0.7, 48),
+      new THREE.MeshStandardMaterial({ color: '#3a332c', metalness: 0.9, roughness: 0.28 }),
+    );
+    const mark = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.03, 0.42),
+      new THREE.MeshBasicMaterial({ color: ACCENT, toneMapped: false }),
+    );
+    mark.position.set(0, 0.36, -0.3);
+    this.knob.add(dial, mark);
+    this.knob.position.set(5.3, 0.15, -3.25);
+    this.group.add(this.knob);
+
+    // Warm glow on the surface underneath
+    const glow = canvasTexture(256, 256);
+    const g = glow.ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, 'rgba(255,106,43,.75)');
+    g.addColorStop(0.45, 'rgba(255,90,30,.22)');
+    g.addColorStop(1, 'rgba(255,90,30,0)');
+    glow.ctx.fillStyle = g;
+    glow.ctx.fillRect(0, 0, 256, 256);
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(25, 17),
+      new THREE.MeshBasicMaterial({ map: glow.texture, transparent: true, depthWrite: false, opacity: 0.5, toneMapped: false }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, -1.3, 0);
+    this.group.add(floor);
+
+    if (calm) {
+      this.intro = [];
+      this.text = 'TALHA KHATTAK';
+    }
+    this.drawDisplay();
+  }
+
+  private buildKeys(anisotropy: number) {
+    const CELL = 128;
+    const GRID = 8;
+    const atlas = canvasTexture(CELL * GRID, CELL * GRID);
+    atlas.texture.anisotropy = anisotropy;
+    const { ctx } = atlas;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const legendMat = new THREE.MeshBasicMaterial({ map: atlas.texture, transparent: true, depthWrite: false });
+    const caps = new Map<number, THREE.BufferGeometry>();
+    let n = 0;
+
+    ROWS.forEach((row, r) => {
+      let left = -ROW_WIDTH / 2;
+      const z = -1.65 + r;
+      for (const def of row) {
+        const x = left + def.w / 2;
+        left += def.w;
+        const isAccent = NAME.has(def.id);
+        const isCream = def.id === 'enter';
+        const material = new THREE.MeshStandardMaterial({
+          color: isAccent ? ACCENT : isCream ? CREAM : def.label.length > 1 ? '#1c1815' : '#2d2722',
+          roughness: 0.5,
+          metalness: 0.05,
+          emissive: ACCENT,
+          emissiveIntensity: 0,
+        });
+        if (!caps.has(def.w)) caps.set(def.w, capGeometry(def.w));
+        const group = new THREE.Group();
+        group.position.set(x, 0, z);
+        group.add(new THREE.Mesh(caps.get(def.w), material));
+
+        if (def.label) {
+          const col = n % GRID;
+          const line = Math.floor(n / GRID);
+          n++;
+          ctx.fillStyle = isAccent || isCream ? '#0c0b0a' : CREAM;
+          ctx.font = `600 ${def.label.length > 1 ? 40 : 72}px ${this.font}`;
+          ctx.fillText(def.label, (col + 0.5) * CELL, (line + 0.53) * CELL);
+          const plane = new THREE.PlaneGeometry(0.6, 0.6);
+          const uv = plane.attributes.uv;
+          for (let i = 0; i < uv.count; i++)
+            uv.setXY(i, (col + uv.getX(i)) / GRID, 1 - (line + 1 - uv.getY(i)) / GRID);
+          const legend = new THREE.Mesh(plane, legendMat);
+          legend.rotation.x = -Math.PI / 2;
+          legend.position.y = 0.364;
+          group.add(legend);
+        }
+        this.group.add(group);
+        const key: Key = {
+          id: def.id, x, z, w: def.w, group, material, glow: 0,
+          y: this.calm ? 0 : 3.2,
+          v: 0,
+          held: 0,
+          delay: this.calm ? 0 : 0.15 + Math.hypot(x + 6, z) * 0.055,
+        };
+        if (!this.calm) group.scale.setScalar(0.001);
+        this.keys.push(key);
+        this.byId.set(def.id, key);
+      }
+    });
+  }
+
+  /** Position of the pointer over the keys in keyboard units, or null when it leaves. */
+  setHover(point: { x: number; z: number } | null) {
+    this.hover = point;
+    if (point) this.lastAction = this.time;
+  }
+
+  pressAt(x: number, z: number) {
+    const key = this.keys.find((k) => Math.abs(k.x - x) <= k.w / 2 && Math.abs(k.z - z) <= 0.5);
+    if (key) this.type(key.id, true);
+    return Boolean(key);
+  }
+
+  /** Returns true if the keyboard has that key. */
+  type(id: string, byUser: boolean) {
+    const key = this.byId.get(id);
+    if (!key) return false;
+    key.held = 0.13;
+    this.waves.push({ x: key.x, z: key.z, start: this.time });
+    this.lastAction = this.time;
+    if (byUser) {
+      this.intro = [];
+      if (!this.userTyped) {
+        this.userTyped = true;
+        this.text = '';
+      }
+    }
+    if (id === 'backspace') this.text = this.text.slice(0, -1);
+    else if (id === 'escape' || id === 'enter') this.text = '';
+    else if (id.length === 1 && this.text.length < MAX_TEXT) this.text += id.toUpperCase();
+    return true;
+  }
+
+  get hasUserText() {
+    return this.userTyped && this.text.length > 0;
+  }
+
+  update(delta: number, scroll: number) {
+    const dt = Math.min(delta, 0.12);
+    const steps = Math.ceil(dt / 0.012); // keeps the springs stable at any frame rate
+    this.time += dt;
+    const t = this.time;
+
+    // Types the name once the keys have landed
+    if (this.intro.length && t > 1.9 + (5 - this.intro.length) * 0.17) {
+      this.type(this.intro.shift()!, false);
+      if (!this.intro.length) this.text = 'TALHA KHATTAK';
+    }
+    // Back to the name after a quiet spell, and a slow ripple while nobody is touching it
+    if (this.userTyped && t - this.lastAction > 9) {
+      this.userTyped = false;
+      this.text = 'TALHA KHATTAK';
+    }
+    if (!this.calm && !this.hover && t > 3 && t - this.lastAction > 3.2) {
+      const k = this.keys[Math.floor(Math.random() * this.keys.length)];
+      this.waves.push({ x: k.x, z: k.z, start: t });
+      this.lastAction = t;
+    }
+    this.waves = this.waves.filter((w) => t - w.start < 1.8);
+
+    for (const k of this.keys) {
+      if (t < k.delay) continue;
+      let press = 0;
+      let glow = 0;
+      if (k.held > 0) {
+        k.held -= dt;
+        press = 1;
+        glow = 1.3;
+      }
+      if (!this.calm) {
+        if (this.hover) {
+          const dx = Math.max(0, Math.abs(k.x - this.hover.x) - (k.w - 1) / 2);
+          const near = Math.max(0, 1 - Math.hypot(dx, k.z - this.hover.z) / 2);
+          press = Math.max(press, near * near * 0.8);
+          glow = Math.max(glow, near * near * 0.75);
+        }
+        for (const w of this.waves) {
+          const d = Math.hypot(k.x - w.x, k.z - w.z);
+          const a = (t - w.start) * 10 - d;
+          if (a > 0 && a < 2.4) {
+            const s = Math.sin((a / 2.4) * Math.PI) * Math.exp(-d * 0.16);
+            press = Math.max(press, s * 0.6);
+            glow = Math.max(glow, s * 0.7);
+          }
+        }
+      }
+      // Damped spring
+      const target = -press * 0.32;
+      for (let i = 0; i < steps; i++) {
+        k.v += ((target - k.y) * 420 - k.v * 27) * (dt / steps);
+        k.y += k.v * (dt / steps);
+      }
+      k.group.position.y = Math.max(k.y, -0.36);
+      const s = k.group.scale.x;
+      if (s < 1) k.group.scale.setScalar(Math.min(1, s + dt * 4.5));
+      k.glow += (glow - k.glow) * (1 - Math.exp(-(glow > k.glow ? 30 : 6) * dt));
+      k.material.emissiveIntensity = k.glow * 0.85;
+    }
+
+    this.knob.rotation.y = -scroll * 0.006;
+    this.drawDisplay();
+  }
+
+  private drawDisplay() {
+    const caret = this.calm || Math.floor(this.time * 1.8) % 2 === 0;
+    const state = `${this.text}|${caret}`;
+    if (state === this.drawn) return;
+    this.drawn = state;
+    const { ctx, texture } = this.display;
+    const { width, height } = ctx.canvas;
+    ctx.fillStyle = '#120a06';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = ACCENT;
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 104px ${this.font}`;
+    const space = width - 130;
+    ctx.fillText(this.text, 48, height / 2 + 6, space);
+    if (caret) ctx.fillRect(60 + Math.min(ctx.measureText(this.text).width, space), 40, 44, height - 80);
+    texture.needsUpdate = true;
+  }
+
+  dispose() {
+    this.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      const m = o.material as THREE.MeshBasicMaterial;
+      m.map?.dispose();
+      m.dispose();
+    });
+  }
+}
