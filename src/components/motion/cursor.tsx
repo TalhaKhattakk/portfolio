@@ -3,6 +3,9 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from '@/lib/gsap';
 
+/** Places that use the normal system cursor: the text cursor in fields and the hand in the header. */
+const NATIVE = 'input, textarea, header a, header button';
+
 /**
  * A dot that tracks the mouse exactly and a ring that trails it. The ring grows over
  * links, and shows a word over anything with data-cursor="...". Touch screens and
@@ -25,17 +28,17 @@ export function Cursor() {
       let queued = 0;
 
       const setState = (state: string) => { ring.current!.dataset.state = state; };
-      const setShown = (on: boolean, inField = false) => {
+      const setShown = (on: boolean, native = false) => {
         shown = on;
-        dot.current!.style.opacity = on && !inField ? '1' : '0';
-        ring.current!.style.opacity = on && !inField ? '1' : '0';
+        dot.current!.style.opacity = on && !native ? '1' : '0';
+        ring.current!.style.opacity = on && !native ? '1' : '0';
       };
       const move = (e: PointerEvent) => {
         if (e.pointerType !== 'mouse') return;
         if (!shown) {
           root.classList.add('has-cursor');
           gsap.set(ring.current, { x: e.clientX, y: e.clientY });
-          setShown(true, Boolean((e.target as Element).closest?.('input, textarea')));
+          setShown(true, Boolean((e.target as Element).closest?.(NATIVE)));
         }
         last = { x: e.clientX, y: e.clientY };
         gsap.set(dot.current, last);
@@ -47,7 +50,7 @@ export function Cursor() {
         label.current!.textContent = text;
         hoverState = text ? 'label' : el.closest('a, button, summary, label') ? 'link' : '';
         setState(hoverState);
-        if (shown) setShown(true, Boolean(el.closest('input, textarea')));
+        if (shown) setShown(true, Boolean(el.closest(NATIVE)));
       };
       const over = (e: PointerEvent) => read(e.target as Element);
       // The page moves under a still mouse while scrolling, so look again

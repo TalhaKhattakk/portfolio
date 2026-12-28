@@ -19,7 +19,7 @@ export function Header() {
 
   return (
     <header className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${solid ? 'bg-ink/85 backdrop-blur-md' : ''}`}>
-      <div className="wrap flex h-16 items-center justify-between gap-6 font-mono text-sm">
+      <div className="wrap flex h-16 items-center justify-between gap-6 border-b border-edge/60 font-mono text-sm">
         <Link href="/" className="font-medium">{site.name}</Link>
         <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
           {nav.map((n) => <Link key={n.href} href={n.href} className="py-3 text-muted transition-colors hover:text-snow">{n.label}</Link>)}

@@ -80,6 +80,7 @@
 /* Custom cursor, only switched on for a real mouse */
 html.has-cursor, html.has-cursor * { cursor: none !important; }
 html.has-cursor :is(input, textarea) { cursor: text !important; }
+html.has-cursor header :is(a, button) { cursor: pointer !important; }
 .cursor-dot, .cursor-ring { position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .cursor-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 1.5px var(--color-ink); }
 .cursor-ring > span {
