@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { HINTS } from '@/lib/keyboard-commands';
 
 /**
  * A mechanical keyboard built entirely in code. One key unit is 1 world unit.
@@ -10,6 +11,9 @@ const SNOW = '#f4f5f7';
 const INK = '#0e0f11';
 const MAX_TEXT = 22;
 const OWNER = 'Talha Khattak';
+// Seconds the name and then a hint stay on the screen while nobody is typing
+const NAME_TIME = 6;
+const HINT_TIME = 3.5;
 
 type KeyDef = { id: string; label: string; w: number };
 type Key = {
@@ -75,6 +79,8 @@ export class KeyboardModel {
   private hover: { x: number; z: number } | null = null;
   private text = '';
   private userTyped = false;
+  private restAt = Infinity; // when the screen goes back to the name
+  private idleSince = Infinity;
   private intro = [...'talha'];
   private drawn = '';
   private knob = new THREE.Group();
@@ -224,10 +230,8 @@ export class KeyboardModel {
     if (point) this.lastAction = this.time;
   }
 
-  pressAt(x: number, z: number) {
-    const key = this.keys.find((k) => Math.abs(k.x - x) <= k.w / 2 && Math.abs(k.z - z) <= 0.5);
-    if (key) this.type(key.id, true);
-    return Boolean(key);
+  keyAt(x: number, z: number) {
+    return this.keys.find((k) => Math.abs(k.x - x) <= k.w / 2 && Math.abs(k.z - z) <= 0.5)?.id;
   }
 
   /** Returns true if the keyboard has that key. */
@@ -239,6 +243,8 @@ export class KeyboardModel {
     this.lastAction = this.time;
     if (byUser) {
       this.intro = [];
+      this.restAt = this.time + 9;
+      this.idleSince = Infinity;
       if (!this.userTyped) {
         this.userTyped = true;
         this.text = '';
@@ -250,8 +256,16 @@ export class KeyboardModel {
     return true;
   }
 
-  get hasUserText() {
-    return this.userTyped && this.text.length > 0;
+  /** What the visitor has typed so far. */
+  get typed() {
+    return this.userTyped ? this.text : '';
+  }
+
+  /** Shows a short message, which the next key press replaces. */
+  say(message: string) {
+    this.userTyped = false;
+    this.text = message;
+    this.restAt = this.time + 2.5;
   }
 
   update(delta: number, scroll: number) {
@@ -263,13 +277,21 @@ export class KeyboardModel {
     // Types the name once the keys have landed
     if (this.intro.length && t > 1.9 + (5 - this.intro.length) * 0.17) {
       this.type(this.intro.shift()!, false);
-      if (!this.intro.length) this.text = OWNER;
+      if (!this.intro.length) this.restAt = t;
     }
-    // Back to the name after a quiet spell, and a slow ripple while nobody is touching it
-    if (this.userTyped && t - this.lastAction > 9) {
+    // Back to the name after a quiet spell, taking turns with hints about what to type
+    if (t >= this.restAt) {
       this.userTyped = false;
+      this.restAt = Infinity;
+      this.idleSince = t;
       this.text = OWNER;
     }
+    if (!this.calm && t >= this.idleSince) {
+      const turn = (t - this.idleSince) / (NAME_TIME + HINT_TIME);
+      const hinting = (turn % 1) * (NAME_TIME + HINT_TIME) > NAME_TIME;
+      this.text = hinting ? HINTS[Math.floor(turn) % HINTS.length] : OWNER;
+    }
+    // A slow ripple while nobody is touching it
     if (!this.calm && !this.hover && t > 3 && t - this.lastAction > 3.2) {
       const k = this.keys[Math.floor(Math.random() * this.keys.length)];
       this.waves.push({ x: k.x, z: k.z, start: t });

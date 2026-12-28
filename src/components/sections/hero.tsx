@@ -49,8 +49,8 @@ export function Hero() {
         </div>
       </div>
       <p className="fade-in pb-8 text-center text-sm text-muted">
-        <span className="[@media(hover:none)]:hidden">Type something, the keyboard works</span>
-        <span className="hidden [@media(hover:none)]:inline">Tap the keys, the keyboard works</span>
+        <span className="[@media(hover:none)]:hidden">Type &ldquo;work&rdquo;, &ldquo;about&rdquo; or a project name to go there</span>
+        <span className="hidden [@media(hover:none)]:inline">Tap out &ldquo;work&rdquo; or &ldquo;about&rdquo; to go there</span>
       </p>
     </section>
   );

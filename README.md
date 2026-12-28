@@ -19,6 +19,7 @@ This is the code behind my portfolio. The home page opens with a 3D mechanical k
 ## Highlights
 
 - **A keyboard made in code.** Every key, light and letter is drawn by the site itself, with no 3D model files to download. It loads after the page text and rests when it's off screen.
+- **Type where you want to go.** Write a section or project name on the keyboard, such as "about" or "destiny", and the site takes you there.
 - **Smooth from top to bottom.** Scrolling and every scroll effect share a single clock, so they always move together.
 - **A cursor with some character.** Mouse users get a dot with a trailing ring. Touch screens keep their normal behaviour.
 - **A page for every project.** Each one covers the idea, what it does, how it works and an honest note on where it stands today.

@@ -4,6 +4,7 @@ import { Environment, Lightformer } from '@react-three/drei';
 import { Canvas, type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { findCommand, NOT_FOUND } from '@/lib/keyboard-commands';
 import { KeyboardModel } from './keyboard-model';
 
 const FOV = 28;
@@ -14,6 +15,37 @@ function Keyboard({ calm, active }: { calm: boolean; active: boolean }) {
   const modelRef = useRef<KeyboardModel | null>(null);
   const [model, setModel] = useState<KeyboardModel | null>(null);
   const pointer = useRef({ x: 0, y: 0 });
+  const timer = useRef(0);
+
+  /** Presses a key. A finished command word opens its section or project after a short pause, or at once with Enter. */
+  const press = (id: string) => {
+    const m = modelRef.current;
+    if (!m) return;
+    const before = m.typed;
+    if (!m.type(id, true)) return;
+    clearTimeout(timer.current);
+    const enter = id === 'enter';
+    const command = findCommand(enter ? before : m.typed);
+    if (!command) {
+      if (enter && before.trim()) m.say(NOT_FOUND);
+      return;
+    }
+    const open = () => {
+      m.say(`Opening ${command.label}`);
+      timer.current = window.setTimeout(() => {
+        // Following the page's own link keeps the smooth scrolling and page transitions
+        const link = document.querySelector<HTMLAnchorElement>(`a[href="${command.href}"]`);
+        if (link) link.click();
+        else window.location.assign(command.href);
+      }, 450);
+    };
+    if (enter) open();
+    else timer.current = window.setTimeout(open, 600);
+  };
+  const pressRef = useRef(press);
+  useEffect(() => {
+    pressRef.current = press;
+  });
 
   useEffect(() => {
     let built: KeyboardModel | null = null;
@@ -46,16 +78,17 @@ function Keyboard({ calm, active }: { calm: boolean; active: boolean }) {
       const id = e.key.toLowerCase();
       // Space scrolls the page unless the visitor is in the middle of typing
       if (id === ' ') {
-        if (!m.hasUserText) return;
+        if (!m.typed) return;
         e.preventDefault();
       }
-      m.type(id, true);
+      pressRef.current(id);
     };
     window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('keydown', down);
     return () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('keydown', down);
+      clearTimeout(timer.current);
     };
   }, [active]);
 
@@ -91,7 +124,8 @@ function Keyboard({ calm, active }: { calm: boolean; active: boolean }) {
         onPointerOut={() => modelRef.current?.setHover(null)}
         onPointerDown={(e) => {
           const p = local(e);
-          modelRef.current?.pressAt(p.x, p.z);
+          const id = modelRef.current?.keyAt(p.x, p.z);
+          if (id) press(id);
         }}
       >
         <planeGeometry args={[13, 5.4]} />
