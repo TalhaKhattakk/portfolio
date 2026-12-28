@@ -44,12 +44,12 @@ export function Hero() {
         </div>
       </div>
       {/* The scene starts behind the text so its glow has no visible edge */}
-      <div className="relative -mt-10 h-[20rem] md:h-auto md:min-h-[24rem] md:flex-1">
+      <div className="relative -mt-8 aspect-[3/2] max-h-[24rem] md:-mt-10 md:aspect-auto md:max-h-none md:min-h-[24rem] md:flex-1">
         <div className="absolute inset-0 [mask-image:linear-gradient(transparent,black_14%,black_84%,transparent)]">
           <SceneBoundary><KeyboardScene key={String(calm)} calm={calm} /></SceneBoundary>
         </div>
       </div>
-      <p className="caption wrap pb-8 text-center text-sm text-muted">
+      <p className="caption wrap md:pb-8 text-center text-sm text-muted">
         <span>You can write on this keyboard</span>
         <span>Fun fact: write &ldquo;projects&rdquo;, &ldquo;about&rdquo; or a project name to go there</span>
       </p>
