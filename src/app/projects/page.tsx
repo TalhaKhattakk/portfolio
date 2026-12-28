@@ -29,7 +29,7 @@ export default function ProjectsPage() {
           return (
             <article key={p.slug} className="relative grid items-center gap-8 md:grid-cols-2 md:gap-16">
               <SlideIn from={flipped ? 'right' : 'left'} className={flipped ? 'md:order-last' : ''}>
-                <ProjectShot project={p} priority={i === 0} />
+                <ProjectShot project={p} preload={i === 0} />
               </SlideIn>
               <SlideIn from={flipped ? 'left' : 'right'} className="grid gap-4">
                 <h2 className="text-2xl md:text-3xl">{p.name}</h2>

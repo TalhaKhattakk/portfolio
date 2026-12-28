@@ -93,8 +93,6 @@ html.has-cursor header :is(a, button) { cursor: pointer !important; }
 .cursor-ring[data-state='down'] > span { width: 18px; height: 18px; }
 .cursor-ring[data-state='label'] + .cursor-dot { opacity: 0 !important; }
 
-.lenis.lenis-stopped { overflow: clip; }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .caption > :first-child { display: none; }

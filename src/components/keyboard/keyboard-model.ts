@@ -4,7 +4,7 @@ import { HINTS } from '@/lib/keyboard-commands';
 
 /**
  * A mechanical keyboard built entirely in code. One key unit is 1 world unit.
- * The React side only feeds it time, pointer position and typed characters.
+ * The scene only feeds it time, pointer position and typed characters.
  */
 const SILVER = '#d5dae1';
 const SNOW = '#f4f5f7';
@@ -25,9 +25,13 @@ type Key = {
   x: number;
   z: number;
   w: number;
-  group: THREE.Group;
-  material: THREE.MeshStandardMaterial;
+  caps: THREE.InstancedMesh; // all keys of this width, and this key's place among them
+  index: number;
+  letter: number; // place among the letters, or -1 for a blank key
+  tint: THREE.Color;
+  tinted: boolean; // glows in another colour than silver
   glow: number;
+  scale: number;
   y: number;
   v: number;
   held: number;
@@ -74,10 +78,38 @@ function canvasTexture(width: number, height: number) {
   return { ctx: canvas.getContext('2d')!, texture };
 }
 
+const LETTER_CELL = 128;
+const LETTER_GRID = 8;
+
+/** Lets every key in a group glow in its own colour. */
+function glowPerKey(material: THREE.MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 glow;\nvarying vec3 vGlow;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
+  };
+  return material;
+}
+
+/** Lets every letter in a group show its own cell of the shared picture. */
+function cellPerLetter(material: THREE.MeshBasicMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 cell;')
+      .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = (uv + cell) / ${LETTER_GRID.toFixed(1)};`);
+  };
+  return material;
+}
+
 export class KeyboardModel {
   readonly group = new THREE.Group();
   private keys: Key[] = [];
   private byId = new Map<string, Key>();
+  private letters!: THREE.InstancedMesh;
+  private matrix = new THREE.Matrix4();
   private waves: Wave[] = [];
   private time = 0;
   private lastAction = 0;
@@ -179,18 +211,42 @@ export class KeyboardModel {
     this.drawDisplay();
   }
 
+  /** Keys of one width are drawn together, and so are all the letters, which keeps every frame cheap. */
   private buildKeys(anisotropy: number) {
-    const CELL = 128;
-    const GRID = 8;
-    const atlas = canvasTexture(CELL * GRID, CELL * GRID);
+    const defs = ROWS.flat();
+    const labelled = defs.filter((d) => d.label).length;
+    const atlas = canvasTexture(LETTER_CELL * LETTER_GRID, LETTER_CELL * LETTER_GRID);
     atlas.texture.anisotropy = anisotropy;
     const { ctx } = atlas;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const legendMat = new THREE.MeshBasicMaterial({ map: atlas.texture, transparent: true, depthWrite: false });
-    const caps = new Map<number, THREE.BufferGeometry>();
-    let n = 0;
+    const cells = new Float32Array(labelled * 2);
+    const plane = new THREE.PlaneGeometry(0.6, 0.6).rotateX(-Math.PI / 2).translate(0, 0.364, 0);
+    plane.setAttribute('cell', new THREE.InstancedBufferAttribute(cells, 2));
+    this.letters = new THREE.InstancedMesh(
+      plane,
+      cellPerLetter(new THREE.MeshBasicMaterial({ map: atlas.texture, transparent: true, depthWrite: false })),
+      labelled,
+    );
+    this.letters.frustumCulled = false;
 
+    const material = glowPerKey(new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.05 }));
+    const groups = new Map<number, THREE.InstancedMesh>();
+    for (const { w } of defs) {
+      if (groups.has(w)) continue;
+      const count = defs.filter((d) => d.w === w).length;
+      const geometry = capGeometry(w);
+      geometry.setAttribute('glow', new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3));
+      const caps = new THREE.InstancedMesh(geometry, material, count);
+      caps.frustumCulled = false;
+      caps.count = 0; // grows as the keys are added below
+      groups.set(w, caps);
+      this.group.add(caps);
+    }
+    this.group.add(this.letters);
+
+    const color = new THREE.Color();
+    let letter = 0;
     ROWS.forEach((row, r) => {
       let left = -ROW_WIDTH / 2;
       const z = -1.65 + r;
@@ -199,52 +255,55 @@ export class KeyboardModel {
         left += def.w;
         const isName = NAME.has(def.id);
         const isEnter = def.id === 'enter';
-        const material = new THREE.MeshStandardMaterial({
-          color: isName ? SILVER : isEnter ? '#8d939c' : def.label.length > 1 ? '#181a1d' : '#282b30',
-          roughness: 0.5,
-          metalness: 0.05,
-          emissive: SILVER,
-          emissiveIntensity: 0,
-        });
-        if (!caps.has(def.w)) caps.set(def.w, capGeometry(def.w));
-        const group = new THREE.Group();
-        group.position.set(x, 0, z);
-        group.add(new THREE.Mesh(caps.get(def.w), material));
+        const caps = groups.get(def.w)!;
+        const index = caps.count++;
+        caps.setColorAt(index, color.set(isName ? SILVER : isEnter ? '#8d939c' : def.label.length > 1 ? '#181a1d' : '#282b30'));
 
         if (def.label) {
-          const col = n % GRID;
-          const line = Math.floor(n / GRID);
-          n++;
+          const col = letter % LETTER_GRID;
+          const line = Math.floor(letter / LETTER_GRID);
+          cells.set([col, LETTER_GRID - 1 - line], letter * 2);
           ctx.fillStyle = isName || isEnter ? INK : SNOW;
           ctx.font = `500 ${def.label.length > 1 ? 48 : 70}px ${this.font}`;
-          // Key tops are seen at an angle, which flattens them, so legends are drawn narrower
+          // Key tops are seen at an angle, which flattens them, so letters are drawn narrower
           ctx.save();
-          ctx.translate((col + 0.5) * CELL, (line + 0.53) * CELL);
+          ctx.translate((col + 0.5) * LETTER_CELL, (line + 0.53) * LETTER_CELL);
           ctx.scale(0.76, 1);
           ctx.fillText(def.label, 0, 0);
           ctx.restore();
-          const plane = new THREE.PlaneGeometry(0.6, 0.6);
-          const uv = plane.attributes.uv;
-          for (let i = 0; i < uv.count; i++)
-            uv.setXY(i, (col + uv.getX(i)) / GRID, 1 - (line + 1 - uv.getY(i)) / GRID);
-          const legend = new THREE.Mesh(plane, legendMat);
-          legend.rotation.x = -Math.PI / 2;
-          legend.position.y = 0.364;
-          group.add(legend);
         }
-        this.group.add(group);
         const key: Key = {
-          id: def.id, x, z, w: def.w, group, material, glow: 0,
+          id: def.id, x, z, w: def.w, caps, index,
+          letter: def.label ? letter++ : -1,
+          tint: new THREE.Color(SILVER),
+          tinted: false,
+          glow: 0,
+          scale: this.calm ? 1 : 0.001,
           y: this.calm ? 0 : 3.2,
           v: 0,
           held: 0,
           delay: this.calm ? 0 : 0.15 + Math.hypot(x + 6, z) * 0.055,
         };
-        if (!this.calm) group.scale.setScalar(0.001);
         this.keys.push(key);
         this.byId.set(def.id, key);
+        this.place(key);
       }
     });
+  }
+
+  /** Copies a key's position and glow to the graphics card. */
+  private place(k: Key) {
+    this.matrix.makeScale(k.scale, k.scale, k.scale).setPosition(k.x, Math.max(k.y, -0.36), k.z);
+    k.caps.setMatrixAt(k.index, this.matrix);
+    k.caps.instanceMatrix.needsUpdate = true;
+    if (k.letter >= 0) {
+      this.letters.setMatrixAt(k.letter, this.matrix);
+      this.letters.instanceMatrix.needsUpdate = true;
+    }
+    const strength = k.glow * 0.4;
+    const glow = k.caps.geometry.attributes.glow;
+    glow.setXYZ(k.index, k.tint.r * strength, k.tint.g * strength, k.tint.b * strength);
+    glow.needsUpdate = true;
   }
 
   /** Position of the pointer over the keys in keyboard units, or null when it leaves. */
@@ -338,7 +397,8 @@ export class KeyboardModel {
     // The four silver keys are always bright, so they are left out
     const options = this.keys.filter((k) => /^[a-z]$/.test(k.id) && !NAME.has(k.id) && k.id !== game.target);
     const key = options[Math.floor(Math.random() * options.length)];
-    key.material.emissive.set(TARGET);
+    key.tint.set(TARGET);
+    key.tinted = true;
     game.target = key.id;
   }
 
@@ -357,7 +417,9 @@ export class KeyboardModel {
     this.text = `${Math.ceil(game.end - t)}s left, ${hits}`;
   }
 
+  /** Moves everything on by `delta` seconds. Returns true if that changed the picture. */
   update(delta: number, scroll: number) {
+    let changed = false;
     const dt = Math.min(delta, 0.12);
     const steps = Math.ceil(dt / 0.012); // keeps the springs stable at any frame rate
     this.time += dt;
@@ -384,14 +446,17 @@ export class KeyboardModel {
     // Both effects fade out over their last half second
     const wild = this.calm ? 0 : THREE.MathUtils.clamp((this.wildUntil - t) * 2, 0, 1);
     const party = THREE.MathUtils.clamp((this.partyUntil - t) * 2, 0, 1);
-    this.group.position.x = wild * Math.sin(t * 47) * 0.025;
+    if (wild || this.group.position.x) {
+      this.group.position.x = wild * Math.sin(t * 47) * 0.025;
+      changed = true;
+    }
     // A slow ripple while nobody is touching it
-    if (!this.calm && !this.hover && t > 3 && t - this.lastAction > 3.2) {
+    if (!this.calm && !this.hover && t > 3 && t - this.lastAction > 5) {
       const k = this.keys[Math.floor(Math.random() * this.keys.length)];
       this.waves.push({ x: k.x, z: k.z, start: t });
       this.lastAction = t;
     }
-    this.waves = this.waves.filter((w) => t - w.start < 1.8);
+    if (this.waves.length) this.waves = this.waves.filter((w) => t - w.start < 1.8);
 
     for (const k of this.keys) {
       if (t < k.delay) continue;
@@ -426,25 +491,34 @@ export class KeyboardModel {
       const isTarget = this.game?.target === k.id;
       if (party) {
         const hue = k.x * 0.045 + k.z * 0.07 - (this.calm ? 0 : t * 0.3);
-        k.material.emissive.setHSL(THREE.MathUtils.euclideanModulo(hue, 1), 0.9, 0.5);
+        k.tint.setHSL(THREE.MathUtils.euclideanModulo(hue, 1), 0.9, 0.5);
+        k.tinted = true;
         glow = Math.max(glow, party * 1.15);
+        changed = true;
       } else if (isTarget) glow = 1.4;
-      else if (k.glow < 0.03) k.material.emissive.set(SILVER);
+      else if (k.tinted && k.glow < 0.03) {
+        k.tint.set(SILVER);
+        k.tinted = false;
+      }
       // Damped spring
       const target = isTarget && !press ? 0.14 : -press * 0.32;
+      if (Math.abs(target - k.y) + Math.abs(k.v) + Math.abs(glow - k.glow) < 0.002 && k.scale === 1) continue;
+      changed = true;
       for (let i = 0; i < steps; i++) {
         k.v += ((target - k.y) * 420 - k.v * 27) * (dt / steps);
         k.y += k.v * (dt / steps);
       }
-      k.group.position.y = Math.max(k.y, -0.36);
-      const s = k.group.scale.x;
-      if (s < 1) k.group.scale.setScalar(Math.min(1, s + dt * 4.5));
+      k.scale = Math.min(1, k.scale + dt * 4.5);
       k.glow += (glow - k.glow) * (1 - Math.exp(-(glow > k.glow ? 30 : 6) * dt));
-      k.material.emissiveIntensity = k.glow * 0.4;
+      this.place(k);
     }
 
-    this.knob.rotation.y = -scroll * 0.006;
-    this.drawDisplay();
+    const turn = -scroll * 0.006;
+    if (turn !== this.knob.rotation.y) {
+      this.knob.rotation.y = turn;
+      changed = true;
+    }
+    return this.drawDisplay() || changed;
   }
 
   /** The unlit parts of the screen: a softly backlit panel set into its frame. */
@@ -475,6 +549,7 @@ export class KeyboardModel {
     return canvas;
   }
 
+  /** Returns true if the screen had to be drawn again. */
   private drawDisplay() {
     const t = this.time;
     const { text } = this;
@@ -514,7 +589,7 @@ export class KeyboardModel {
     const caret = this.calm ? 1 : Math.round(Math.min(1, Math.max(0, 0.5 + Math.cos(beat) * 1.6)) * 6) / 6;
     const settled = !text || t >= this.born[text.length - 1] + LETTER_TIME;
     const state = `${text}|${caret}|${Math.round(this.caretX)}`;
-    if (settled && state === this.drawn) return;
+    if (settled && state === this.drawn) return false;
     this.drawn = settled ? state : '';
 
     ctx.shadowBlur = 0;
@@ -543,15 +618,17 @@ export class KeyboardModel {
       ctx.fill();
     }
     texture.needsUpdate = true;
+    return true;
   }
 
   dispose() {
     this.group.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       o.geometry.dispose();
-      const m = o.material as THREE.MeshBasicMaterial;
+      if (o instanceof THREE.InstancedMesh) o.dispose();
+      const m = o.material as THREE.MeshStandardMaterial;
       m.map?.dispose();
-      (o.material as THREE.MeshStandardMaterial).emissiveMap?.dispose();
+      m.emissiveMap?.dispose();
       m.dispose();
     });
   }

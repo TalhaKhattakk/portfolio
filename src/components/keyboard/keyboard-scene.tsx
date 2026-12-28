@@ -1,198 +1,268 @@
 'use client';
 
-import { Environment, Lightformer } from '@react-three/drei';
-import { Canvas, type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { gsap } from '@/lib/gsap';
 import { findCommand, findEgg, NOT_FOUND } from '@/lib/keyboard-commands';
 import { KeyboardModel } from './keyboard-model';
 
 const FOV = 28;
+const MAX_PIXEL_RATIO = 1.75;
+// The area that reacts to the mouse and to taps, in keyboard units
+const KEYS = { y: 0.36, z: 0.35, halfWidth: 6.5, halfDepth: 2.7 };
 
-function Keyboard({ calm, active }: { calm: boolean; active: boolean }) {
-  const gl = useThree((s) => s.gl);
-  const rig = useRef<THREE.Group>(null);
-  const modelRef = useRef<KeyboardModel | null>(null);
-  const [model, setModel] = useState<KeyboardModel | null>(null);
-  const pointer = useRef({ x: 0, y: 0 });
-  const timer = useRef(0);
+function light(x: number, y: number, z: number, intensity: number, color: string) {
+  const l = new THREE.DirectionalLight(color, intensity);
+  l.position.set(x, y, z);
+  return l;
+}
+
+/** Three soft light panels, which the metal and the glass reflect. */
+function reflections(renderer: THREE.WebGLRenderer) {
+  const room = new THREE.Scene();
+  const panel = (x: number, y: number, z: number, w: number, h: number, intensity: number, color: string) => {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), side: THREE.DoubleSide, toneMapped: false }),
+    );
+    mesh.position.set(x, y, z);
+    mesh.lookAt(0, 0, 0);
+    room.add(mesh);
+  };
+  panel(0, 6, -6, 14, 2, 2.2, '#ffffff');
+  panel(-8, 2, -1, 8, 1.5, 2, '#cfd9e6');
+  panel(8, 2, -1, 8, 1.5, 2, '#cfd9e6');
+  const generator = new THREE.PMREMGenerator(renderer);
+  const target = generator.fromScene(room);
+  generator.dispose();
+  room.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.geometry.dispose();
+    o.material.dispose();
+  });
+  return target;
+}
+
+/** Turns key presses into typing, page links and the hidden words. */
+function createTyping(model: KeyboardModel) {
+  let timer = 0;
 
   /** Follows the page's own link, which keeps the smooth scrolling and page transitions. */
   const follow = (href: string, delay: number) => {
-    timer.current = window.setTimeout(() => {
+    timer = window.setTimeout(() => {
       const link = document.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
       if (link) link.click();
       else window.location.assign(href);
     }, delay);
   };
 
-  const hatch = (m: KeyboardModel, egg: NonNullable<ReturnType<typeof findEgg>>) => {
-    if (egg === 'play') return m.startGame();
+  const hatch = (egg: NonNullable<ReturnType<typeof findEgg>>) => {
+    if (egg === 'play') return model.startGame();
     if (egg === 'coffee') {
-      m.say('Too much coffee!', 4);
-      return m.goWild(4);
+      model.say('Too much coffee!', 4);
+      return model.goWild(4);
     }
     if (egg === 'party') {
-      m.say('Party time!', 6);
-      return m.party(6);
+      model.say('Party time!', 6);
+      return model.party(6);
     }
-    m.cheer();
-    if (egg === 'hello') return m.say('Hey, nice to meet you', 4);
-    m.say("Great, let's talk", 4);
+    model.cheer();
+    if (egg === 'hello') return model.say('Hey, nice to meet you', 4);
+    model.say("Great, let's talk", 4);
     follow('/#contact', 1400);
   };
 
-  /** Presses a key. A finished command word opens its section or project after a short pause, or at once with Enter. */
+  /** A finished word opens its section or project after a short pause, or at once with Enter. */
   const press = (id: string, char?: string) => {
-    const m = modelRef.current;
-    if (!m) return;
-    if (m.playing) return m.hit(id);
-    const before = m.typed;
-    if (!m.type(id, true, char)) return;
-    clearTimeout(timer.current);
+    if (model.playing) return model.hit(id);
+    const before = model.typed;
+    if (!model.type(id, true, char)) return;
+    clearTimeout(timer);
     const enter = id === 'enter';
-    const word = enter ? before : m.typed;
+    const word = enter ? before : model.typed;
     const command = findCommand(word);
     const egg = findEgg(word);
     if (!command && !egg) {
-      if (enter && before.trim()) m.say(NOT_FOUND);
+      if (enter && before.trim()) model.say(NOT_FOUND);
       return;
     }
     const open = () => {
-      if (egg) return hatch(m, egg);
+      if (egg) return hatch(egg);
       if (!command) return;
-      m.say(`Opening ${command.label}`);
+      model.say(`Opening ${command.label}`);
       follow(command.href, 450);
     };
     if (enter) open();
-    else timer.current = window.setTimeout(open, 600);
+    else timer = window.setTimeout(open, 600);
   };
-  const pressRef = useRef(press);
-  useEffect(() => {
-    pressRef.current = press;
-  });
 
-  useEffect(() => {
-    let built: KeyboardModel | null = null;
-    let cancelled = false;
-    const font = getComputedStyle(document.documentElement).getPropertyValue('--font-inter');
-    document.fonts.load(`450 72px ${font}`).finally(() => {
-      if (cancelled) return;
-      built = new KeyboardModel(font, gl.capabilities.getMaxAnisotropy(), calm);
-      modelRef.current = built;
-      setModel(built);
-    });
-    return () => {
-      cancelled = true;
-      modelRef.current = null;
-      built?.dispose();
-    };
-  }, [gl, calm]);
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const id = e.key.toLowerCase();
+    // Leave form fields, the open menu, and Enter or Space on a focused link or button alone
+    const focused = document.activeElement;
+    if (focused?.closest('input, textarea, select, dialog[open]')) return;
+    if (focused && focused !== document.body && (id === 'enter' || id === ' ')) return;
+    // Space scrolls the page unless the visitor is in the middle of typing
+    if (id === ' ') {
+      if (!model.typed && !model.playing) return;
+      e.preventDefault();
+    }
+    press(id, e.key);
+  };
 
-  useEffect(() => {
-    if (!active) return;
-    const move = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-      pointer.current = { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 };
-    };
-    const down = (e: KeyboardEvent) => {
-      const m = modelRef.current;
-      if (!m || e.ctrlKey || e.metaKey || e.altKey) return;
-      const id = e.key.toLowerCase();
-      // Leave form fields, the open menu, and Enter or Space on a focused link or button alone
-      const focused = document.activeElement;
-      if (focused?.closest('input, textarea, select, dialog[open]')) return;
-      if (focused && focused !== document.body && (id === 'enter' || id === ' ')) return;
-      // Space scrolls the page unless the visitor is in the middle of typing
-      if (id === ' ') {
-        if (!m.typed && !m.playing) return;
-        e.preventDefault();
-      }
-      pressRef.current(id, e.key);
-    };
-    window.addEventListener('pointermove', move, { passive: true });
-    window.addEventListener('keydown', down);
-    return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('keydown', down);
-      clearTimeout(timer.current);
-    };
-  }, [active]);
+  return { press, onKeyDown, cancel: () => clearTimeout(timer) };
+}
 
-  useFrame(({ camera, size }, delta) => {
-    const group = rig.current;
-    if (!group) return;
-    const scroll = window.scrollY;
-    modelRef.current?.update(delta, scroll);
+/** Builds the scene inside `holder` and returns a function that removes it again. */
+function mountKeyboard(holder: HTMLElement, calm: boolean) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const canvas = renderer.domElement;
+  canvas.className = 'page-in block h-full w-full touch-pan-y';
 
-    const cam = camera as THREE.PerspectiveCamera;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 120);
+  const rig = new THREE.Group();
+  const environment = reflections(renderer);
+  scene.environment = environment.texture;
+  scene.add(
+    rig,
+    new THREE.AmbientLight('#ffffff', 0.5),
+    light(0, 4, 12, 0.9, '#f1f4f8'),
+    light(0, 9, 4, 2.1, '#ffffff'),
+    light(8, 3, -7, 2.4, '#dbe4f0'),
+    light(-8, 3, -7, 2.4, '#dbe4f0'),
+  );
+
+  const page = new AbortController();
+  const mouse = { x: 0, y: 0 };
+  let model: KeyboardModel | null = null;
+  let stopWatching = () => {};
+  let stale = true; // something other than the model needs a new picture
+
+  const resize = () => {
+    const { clientWidth: width, clientHeight: height } = holder;
+    if (!width || !height) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const distance = Math.max(7.9 / (half * (size.width / size.height)), 4.5 / half);
-    cam.position.set(0, distance * 0.72, distance * 0.7);
-    cam.lookAt(0, 0, 0);
+    const distance = Math.max(7.9 / (half * camera.aspect), 4.5 / half);
+    camera.position.set(0, distance * 0.72, distance * 0.7);
+    camera.lookAt(0, 0, 0);
+    // Resizing clears the canvas, so it is filled again before the browser shows it
+    if (model) renderer.render(scene, camera);
+  };
+
+  const frame = (_time: number, deltaTime: number) => {
+    if (!model) return;
+    const delta = deltaTime / 1000;
+    const scroll = window.scrollY;
+    let changed = model.update(delta, scroll) || stale;
 
     const progress = calm ? 0 : Math.min(scroll / window.innerHeight, 1);
     const ease = calm ? 1 : 1 - Math.exp(-5 * Math.min(delta, 0.05));
-    const yaw = calm ? 0 : pointer.current.x * 0.07;
-    const pitch = (calm ? 0 : pointer.current.y * 0.06) + progress * 0.35;
-    group.rotation.y += (yaw - group.rotation.y) * ease;
-    group.rotation.x += (pitch - group.rotation.x) * ease;
-  });
+    const turn = (calm ? 0 : mouse.x * 0.07) - rig.rotation.y;
+    const tilt = (calm ? 0 : mouse.y * 0.06) + progress * 0.35 - rig.rotation.x;
+    if (Math.abs(turn) + Math.abs(tilt) > 0.0002) {
+      rig.rotation.y += turn * ease;
+      rig.rotation.x += tilt * ease;
+      changed = true;
+    }
+    // A still keyboard costs nothing: a new picture is only drawn when something moved
+    if (!changed) return;
+    stale = false;
+    renderer.render(scene, camera);
+  };
 
-  const local = (e: ThreeEvent<PointerEvent>) => rig.current!.worldToLocal(e.point.clone());
+  const start = (m: KeyboardModel) => {
+    model = m;
+    resize();
+    holder.append(canvas);
 
-  return (
-    <group ref={rig}>
-      {model && <primitive object={model.group} />}
-      <mesh
-        rotation-x={-Math.PI / 2}
-        position={[0, 0.36, 0.35]}
-        onPointerMove={(e) => modelRef.current?.setHover(e.pointerType === 'mouse' ? local(e) : null)}
-        onPointerOut={() => modelRef.current?.setHover(null)}
-        onPointerDown={(e) => {
-          const p = local(e);
-          const id = modelRef.current?.keyAt(p.x, p.z);
-          if (id) press(id);
-        }}
-      >
-        <planeGeometry args={[13, 5.4]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
-    </group>
-  );
+    const typing = createTyping(m);
+    const raycaster = new THREE.Raycaster();
+    const point = new THREE.Vector2();
+    const inverse = new THREE.Matrix4();
+    const surface = new THREE.Plane(new THREE.Vector3(0, 1, 0), -KEYS.y);
+    const spot = new THREE.Vector3();
+    /** Where on the keys the pointer is, or null when it is beside them. */
+    const locate = (e: PointerEvent) => {
+      point.set((e.offsetX / canvas.clientWidth) * 2 - 1, 1 - (e.offsetY / canvas.clientHeight) * 2);
+      raycaster.setFromCamera(point, camera);
+      raycaster.ray.applyMatrix4(inverse.copy(rig.matrixWorld).invert());
+      const hit = raycaster.ray.intersectPlane(surface, spot);
+      return hit && Math.abs(hit.x) < KEYS.halfWidth && Math.abs(hit.z - KEYS.z) < KEYS.halfDepth ? hit : null;
+    };
+    const { signal } = page;
+    canvas.addEventListener('pointermove', (e) => m.setHover(e.pointerType === 'mouse' ? locate(e) : null), { signal, passive: true });
+    canvas.addEventListener('pointerleave', () => m.setHover(null), { signal });
+    canvas.addEventListener('pointerdown', (e) => {
+      const at = locate(e);
+      const id = at && m.keyAt(at.x, at.z);
+      if (id) typing.press(id);
+    }, { signal });
+    canvas.addEventListener('webglcontextrestored', () => { stale = true; }, { signal });
+
+    const resizes = new ResizeObserver(resize);
+    resizes.observe(holder);
+
+    // Nothing runs while the keyboard is out of sight
+    let live: AbortController | null = null;
+    const rest = () => {
+      live?.abort();
+      live = null;
+      gsap.ticker.remove(frame);
+      typing.cancel();
+    };
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return rest();
+      if (live) return;
+      live = new AbortController();
+      window.addEventListener('keydown', typing.onKeyDown, { signal: live.signal });
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        mouse.x = (e.clientX / innerWidth) * 2 - 1;
+        mouse.y = (e.clientY / innerHeight) * 2 - 1;
+      }, { signal: live.signal, passive: true });
+      gsap.ticker.add(frame);
+    });
+    visibility.observe(holder);
+    stopWatching = () => {
+      resizes.disconnect();
+      visibility.disconnect();
+      rest();
+    };
+  };
+
+  const font = getComputedStyle(document.documentElement).getPropertyValue('--font-inter');
+  const build = async () => {
+    await document.fonts.load(`450 72px ${font}`).catch(() => {});
+    if (page.signal.aborted) return;
+    const built = new KeyboardModel(font, renderer.capabilities.getMaxAnisotropy(), calm);
+    rig.add(built.group);
+    // Shaders are prepared in the background, so the page does not stutter while loading
+    await renderer.compileAsync(scene, camera);
+    if (page.signal.aborted) built.dispose();
+    else start(built);
+  };
+  build();
+
+  return () => {
+    page.abort();
+    stopWatching();
+    model?.dispose();
+    environment.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+  };
 }
 
 export default function KeyboardScene({ calm }: { calm: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(true);
-
-  useEffect(() => {
-    const io = new IntersectionObserver(([entry]) => setActive(entry.isIntersecting));
-    io.observe(holder.current!);
-    return () => io.disconnect();
-  }, []);
-
-  return (
-    <div ref={holder} className="h-full w-full" aria-hidden="true">
-      <Canvas
-        frameloop={active ? 'always' : 'never'}
-        dpr={[1, 1.75]}
-        camera={{ fov: FOV, near: 1, far: 120 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-        style={{ touchAction: 'pan-y' }}
-      >
-        <ambientLight intensity={0.5} />
-        <directionalLight position={[0, 4, 12]} intensity={0.9} color="#f1f4f8" />
-        <directionalLight position={[0, 9, 4]} intensity={2.1} color="#ffffff" />
-        <directionalLight position={[8, 3, -7]} intensity={2.4} color="#dbe4f0" />
-        <directionalLight position={[-8, 3, -7]} intensity={2.4} color="#dbe4f0" />
-        <Environment resolution={128} frames={1}>
-          <Lightformer form="rect" intensity={2.2} position={[0, 6, -6]} scale={[14, 2, 1]} color="#ffffff" />
-          <Lightformer form="rect" intensity={2} position={[-8, 2, -1]} rotation-y={Math.PI / 2} scale={[8, 1.5, 1]} color="#cfd9e6" />
-          <Lightformer form="rect" intensity={2} position={[8, 2, -1]} rotation-y={-Math.PI / 2} scale={[8, 1.5, 1]} color="#cfd9e6" />
-        </Environment>
-        <Keyboard calm={calm} active={active} />
-      </Canvas>
-    </div>
-  );
+  useEffect(() => mountKeyboard(holder.current!, calm), [calm]);
+  return <div ref={holder} className="h-full w-full" aria-hidden="true" />;
 }

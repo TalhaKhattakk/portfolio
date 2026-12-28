@@ -46,7 +46,7 @@ export default async function ProjectPage({ params }: Props) {
             <div><dt className="mb-1 font-mono text-sm text-accent">Built with</dt><dd className="text-muted">{p.stack.join(', ')}</dd></div>
           </dl>
       </header>
-      <div className="wrap pb-14"><ProjectShot project={p} priority /></div>
+      <div className="wrap pb-14"><ProjectShot project={p} preload /></div>
       <div className="wrap">
         <Block title="The idea"><p>{p.problem}</p></Block>
         <Block title="What it does">

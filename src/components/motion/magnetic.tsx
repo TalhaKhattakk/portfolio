@@ -13,12 +13,13 @@ export function Magnetic({ children }: { children: React.ReactNode }) {
       const x = gsap.quickTo(el, 'x', { duration: 0.6, ease: 'power3' });
       const y = gsap.quickTo(el, 'y', { duration: 0.6, ease: 'power3' });
       const move = (e: PointerEvent) => {
+        // Measured from where the element rests, so it does not chase its own movement
         const box = el.getBoundingClientRect();
-        x((e.clientX - box.left - box.width / 2) * 0.28);
-        y((e.clientY - box.top - box.height / 2) * 0.28);
+        x((e.clientX - box.left - box.width / 2 + Number(gsap.getProperty(el, 'x'))) * 0.22);
+        y((e.clientY - box.top - box.height / 2 + Number(gsap.getProperty(el, 'y'))) * 0.22);
       };
       const leave = () => { x(0); y(0); };
-      el.addEventListener('pointermove', move);
+      el.addEventListener('pointermove', move, { passive: true });
       el.addEventListener('pointerleave', leave);
       return () => {
         el.removeEventListener('pointermove', move);
