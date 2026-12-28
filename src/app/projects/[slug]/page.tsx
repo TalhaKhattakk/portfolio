@@ -14,7 +14,7 @@ export const generateStaticParams = () => projects.map(({ slug }) => ({ slug }))
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = projects.find((x) => x.slug === slug);
-  return p ? { title: p.name, description: p.summary, alternates: { canonical: `/work/${slug}` } } : {};
+  return p ? { title: p.name, description: p.summary, alternates: { canonical: `/projects/${slug}` } } : {};
 }
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
@@ -63,7 +63,7 @@ export default async function ProjectPage({ params }: Props) {
       </div>
       <nav aria-label="Next project" className="mt-8 border-t border-line">
         <div className="wrap flex flex-wrap items-center justify-between gap-6 py-12">
-          <Link href={`/work/${next.slug}`} data-cursor="Open" className="group">
+          <Link href={`/projects/${next.slug}`} data-cursor="Open" className="group">
             <span className="font-mono text-sm text-muted">Next project</span>
             <span className="block font-display text-2xl font-semibold tracking-tight transition-colors group-hover:text-accent md:text-3xl">{next.name}</span>
           </Link>

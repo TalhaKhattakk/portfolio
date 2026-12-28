@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { Component, useSyncExternalStore } from 'react';
 import { MOTION_OK } from '@/lib/gsap';
 import { Magnetic } from '@/components/motion/magnetic';
@@ -39,7 +40,7 @@ export function Hero() {
         </p>
         <div className="fade-in pointer-events-auto mt-2 flex flex-wrap justify-center gap-3">
           <Magnetic><a href="#contact" className="btn">Start a project</a></Magnetic>
-          <Magnetic><a href="#work" className="btn btn-quiet">See my work</a></Magnetic>
+          <Magnetic><Link href="/projects" className="btn btn-quiet">My projects</Link></Magnetic>
         </div>
       </div>
       {/* The scene starts behind the text so its glow has no visible edge */}
@@ -50,7 +51,7 @@ export function Hero() {
       </div>
       <p className="caption wrap pb-8 text-center text-sm text-muted">
         <span>You can write on this keyboard</span>
-        <span>Fun fact: write &ldquo;work&rdquo;, &ldquo;about&rdquo; or a project name to go there</span>
+        <span>Fun fact: write &ldquo;projects&rdquo;, &ldquo;about&rdquo; or a project name to go there</span>
       </p>
     </section>
   );
