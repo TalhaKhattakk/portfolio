@@ -48,9 +48,9 @@ export function Hero() {
           <SceneBoundary><KeyboardScene key={String(calm)} calm={calm} /></SceneBoundary>
         </div>
       </div>
-      <p className="fade-in pb-8 text-center text-sm text-muted">
-        <span className="[@media(hover:none)]:hidden">Type &ldquo;work&rdquo;, &ldquo;about&rdquo; or a project name to go there</span>
-        <span className="hidden [@media(hover:none)]:inline">Tap out &ldquo;work&rdquo; or &ldquo;about&rdquo; to go there</span>
+      <p className="caption wrap pb-8 text-center text-sm text-muted">
+        <span>You can write on this keyboard</span>
+        <span>Fun fact: write &ldquo;work&rdquo;, &ldquo;about&rdquo; or a project name to go there</span>
       </p>
     </section>
   );
