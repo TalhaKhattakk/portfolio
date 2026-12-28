@@ -18,11 +18,11 @@ function Keyboard({ calm, active }: { calm: boolean; active: boolean }) {
   const timer = useRef(0);
 
   /** Presses a key. A finished command word opens its section or project after a short pause, or at once with Enter. */
-  const press = (id: string) => {
+  const press = (id: string, char?: string) => {
     const m = modelRef.current;
     if (!m) return;
     const before = m.typed;
-    if (!m.type(id, true)) return;
+    if (!m.type(id, true, char)) return;
     clearTimeout(timer.current);
     const enter = id === 'enter';
     const command = findCommand(enter ? before : m.typed);
@@ -51,7 +51,7 @@ function Keyboard({ calm, active }: { calm: boolean; active: boolean }) {
     let built: KeyboardModel | null = null;
     let cancelled = false;
     const font = getComputedStyle(document.documentElement).getPropertyValue('--font-inter');
-    document.fonts.load(`500 84px ${font}`).finally(() => {
+    document.fonts.load(`450 72px ${font}`).finally(() => {
       if (cancelled) return;
       built = new KeyboardModel(font, gl.capabilities.getMaxAnisotropy(), calm);
       modelRef.current = built;
@@ -81,7 +81,7 @@ function Keyboard({ calm, active }: { calm: boolean; active: boolean }) {
         if (!m.typed) return;
         e.preventDefault();
       }
-      pressRef.current(id);
+      pressRef.current(id, e.key);
     };
     window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('keydown', down);

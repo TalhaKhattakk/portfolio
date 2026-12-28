@@ -14,6 +14,8 @@ const OWNER = 'Talha Khattak';
 // Seconds the name and then a hint stay on the screen while nobody is typing
 const NAME_TIME = 6;
 const HINT_TIME = 3.5;
+// Seconds a letter takes to light up on the screen
+const LETTER_TIME = 0.16;
 
 type KeyDef = { id: string; label: string; w: number };
 type Key = {
@@ -83,6 +85,11 @@ export class KeyboardModel {
   private idleSince = Infinity;
   private intro = [...'talha'];
   private drawn = '';
+  private shown = ''; // text on the screen, and when each of its letters appeared
+  private born: number[] = [];
+  private caretX = 0;
+  private caretAt = 0;
+  private panel: HTMLCanvasElement;
   private knob = new THREE.Group();
   private display;
 
@@ -106,10 +113,19 @@ export class KeyboardModel {
     this.display = canvasTexture(1536, 176);
     this.display.texture.anisotropy = anisotropy;
     const frame = new THREE.Mesh(new RoundedBoxGeometry(10.4, 0.34, 1.32, 4, 0.12), deck);
+    // Glossy glass that gives off its own light, so the room reflects over the text
     const glass = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 1.146),
-      new THREE.MeshBasicMaterial({ map: this.display.texture, toneMapped: false }),
+      new THREE.MeshStandardMaterial({
+        color: '#000000',
+        roughness: 0.1,
+        metalness: 0,
+        emissive: '#ffffff',
+        emissiveMap: this.display.texture,
+        toneMapped: false,
+      }),
     );
+    this.panel = this.drawPanel();
     glass.rotation.x = -Math.PI / 2;
     glass.position.y = 0.175;
     const screen = new THREE.Group();
@@ -235,7 +251,7 @@ export class KeyboardModel {
   }
 
   /** Returns true if the keyboard has that key. */
-  type(id: string, byUser: boolean) {
+  type(id: string, byUser: boolean, char = id) {
     const key = this.byId.get(id);
     if (!key) return false;
     key.held = 0.13;
@@ -252,7 +268,7 @@ export class KeyboardModel {
     }
     if (id === 'backspace') this.text = this.text.slice(0, -1);
     else if (id === 'escape' || id === 'enter') this.text = '';
-    else if (id.length === 1 && this.text.length < MAX_TEXT) this.text += !this.text || this.text.endsWith(' ') ? id.toUpperCase() : id;
+    else if (id.length === 1 && this.text.length < MAX_TEXT) this.text += this.text ? char : char.toUpperCase();
     return true;
   }
 
@@ -342,31 +358,101 @@ export class KeyboardModel {
     this.drawDisplay();
   }
 
+  /** The unlit parts of the screen: a softly backlit panel set into its frame. */
+  private drawPanel() {
+    const { width, height } = this.display.ctx.canvas;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, width, height);
+    ctx.beginPath();
+    ctx.roundRect(10, 10, width - 20, height - 20, 26);
+    ctx.clip();
+    const light = ctx.createLinearGradient(0, 0, 0, height);
+    light.addColorStop(0, '#0f1216');
+    light.addColorStop(1, '#1f242b');
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, width, height);
+    // The frame's shadow falls on the edges of the panel
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 30;
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = '#000';
+    ctx.beginPath();
+    ctx.roundRect(5, 5, width - 10, height - 10, 30);
+    ctx.stroke();
+    return canvas;
+  }
+
   private drawDisplay() {
-    const caret = this.calm || Math.floor(this.time * 1.8) % 2 === 0;
-    const state = `${this.text}|${caret}`;
-    if (state === this.drawn) return;
-    this.drawn = state;
+    const t = this.time;
+    const { text } = this;
+    if (text !== this.shown) {
+      // Letters already there stay lit, and new ones light up from left to right
+      let same = 0;
+      while (same < text.length && text[same] === this.shown[same]) same++;
+      this.born.length = same;
+      for (let i = same; i < text.length; i++) this.born.push(this.calm ? -1 : t + (i - same) * 0.022);
+      this.shown = text;
+      this.caretAt = t;
+    }
+
     const { ctx, texture } = this.display;
     const { width, height } = ctx.canvas;
-    const pad = 60;
-    ctx.fillStyle = '#050607';
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = SNOW;
-    ctx.textBaseline = 'alphabetic';
-    ctx.letterSpacing = '-1px';
+    const pad = 64;
     // One comfortable size, only made smaller when a long line would not fit
-    let size = 84;
-    ctx.font = `500 ${size}px ${this.font}`;
-    const full = ctx.measureText(this.text).width;
+    let size = 72;
+    const setFont = () => {
+      ctx.font = `450 ${size}px ${this.font}`;
+      ctx.letterSpacing = `${size * 0.005}px`;
+    };
+    setFont();
     const space = width - pad * 2 - 16;
+    const full = ctx.measureText(text).width;
     if (full > space) {
       size *= space / full;
-      ctx.font = `500 ${size}px ${this.font}`;
+      setFont();
     }
+
+    // The caret glides behind the last lit letter, and stays on while somebody is typing
+    let lit = 0;
+    while (lit < text.length && t >= this.born[lit]) lit++;
+    const target = ctx.measureText(text.slice(0, lit)).width;
+    this.caretX = this.calm || Math.abs(target - this.caretX) < 0.5 ? target : this.caretX + (target - this.caretX) * 0.4;
+    const beat = Math.max(0, t - this.caretAt - 0.5) * Math.PI * 1.8;
+    const caret = this.calm ? 1 : Math.round(Math.min(1, Math.max(0, 0.5 + Math.cos(beat) * 1.6)) * 6) / 6;
+    const settled = !text || t >= this.born[text.length - 1] + LETTER_TIME;
+    const state = `${text}|${caret}|${Math.round(this.caretX)}`;
+    if (settled && state === this.drawn) return;
+    this.drawn = settled ? state : '';
+
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+    ctx.drawImage(this.panel, 0, 0);
+    ctx.fillStyle = '#e4eaf2';
+    // The light of the letters spreads a little into the glass
+    ctx.shadowColor = 'rgba(178, 202, 238, 0.4)';
+    ctx.shadowBlur = 20;
+    ctx.textBaseline = 'alphabetic';
     // Capitals are 0.727 of the font size in Inter, so this centres them vertically
-    ctx.fillText(this.text, pad, (height + size * 0.727) / 2);
-    if (caret) ctx.fillRect(pad + Math.min(full, space) + 9, (height - size) / 2, 5, size);
+    const base = (height + size * 0.727) / 2;
+    let done = 0;
+    while (done < text.length && t >= this.born[done] + LETTER_TIME) done++;
+    if (done) ctx.fillText(text.slice(0, done), pad, base);
+    for (let i = done; i < lit; i++) {
+      const p = Math.min(1, (t - this.born[i]) / LETTER_TIME);
+      const x = ctx.measureText(text.slice(0, i + 1)).width - ctx.measureText(text[i]).width;
+      ctx.globalAlpha = p;
+      ctx.fillText(text[i], pad + x, base + (1 - p) * (1 - p) * 10);
+    }
+    if (caret) {
+      ctx.globalAlpha = caret * 0.85;
+      ctx.beginPath();
+      ctx.roundRect(pad + this.caretX + 7, (height - size * 1.06) / 2, 4, size * 1.06, 2);
+      ctx.fill();
+    }
     texture.needsUpdate = true;
   }
 
@@ -376,6 +462,7 @@ export class KeyboardModel {
       o.geometry.dispose();
       const m = o.material as THREE.MeshBasicMaterial;
       m.map?.dispose();
+      (o.material as THREE.MeshStandardMaterial).emissiveMap?.dispose();
       m.dispose();
     });
   }
