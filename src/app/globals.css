@@ -80,18 +80,16 @@
 /* Custom cursor, only switched on for a real mouse */
 html.has-cursor, html.has-cursor * { cursor: none !important; }
 html.has-cursor :is(input, textarea) { cursor: text !important; }
-html.has-cursor header :is(a, button) { cursor: pointer !important; }
+html.has-cursor :is(header :is(a, button), #projects a, main:has(article) a), html.has-cursor :is(header :is(a, button), #projects a, main:has(article) a) * { cursor: pointer !important; }
 .cursor-dot, .cursor-ring { position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .cursor-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 1.5px var(--color-ink); }
 .cursor-ring > span {
-  position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--color-snow) 55%, transparent); color: var(--color-ink);
-  font: 500 0.75rem/1 var(--font-mono); transition: width 0.35s var(--ease-out-soft), height 0.35s var(--ease-out-soft), background-color 0.25s, border-color 0.25s;
+  position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--color-snow) 55%, transparent);
+  transition: width 0.35s var(--ease-out-soft), height 0.35s var(--ease-out-soft), background-color 0.25s, border-color 0.25s;
 }
 .cursor-ring[data-state='link'] > span { width: 40px; height: 40px; border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
-.cursor-ring[data-state='label'] > span { width: 54px; height: 54px; background: var(--color-snow); border-color: var(--color-ink); }
 .cursor-ring[data-state='down'] > span { width: 18px; height: 18px; }
-.cursor-ring[data-state='label'] + .cursor-dot { opacity: 0 !important; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -29,7 +29,10 @@ export default function ProjectsPage() {
           return (
             <article key={p.slug} className="relative grid items-center gap-8 md:grid-cols-2 md:gap-16">
               <SlideIn from={flipped ? 'right' : 'left'} className={flipped ? 'md:order-last' : ''}>
-                <ProjectShot project={p} preload={i === 0} />
+                {/* Same target as the text link below, so keyboards and screen readers skip this one */}
+                <Link href={`/projects/${p.slug}`} tabIndex={-1} aria-hidden="true" className="group block">
+                  <ProjectShot project={p} preload={i === 0} />
+                </Link>
               </SlideIn>
               <SlideIn from={flipped ? 'left' : 'right'} className="grid gap-4">
                 <h2 className="text-2xl md:text-3xl">{p.name}</h2>
@@ -39,7 +42,7 @@ export default function ProjectsPage() {
                 <ul aria-label="Built with" className="flex flex-wrap gap-2 pt-1">{p.stack.map((t) => <Tag key={t}>{t}</Tag>)}</ul>
                 <p className="text-sm">Status: {p.status}</p>
                 <p>
-                  <Link href={`/projects/${p.slug}`} data-cursor="Open" className="link font-mono text-sm">
+                  <Link href={`/projects/${p.slug}`} className="link font-mono text-sm">
                     See how it works<span className="sr-only">: {p.name}</span>
                   </Link>
                 </p>

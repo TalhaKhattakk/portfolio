@@ -13,7 +13,7 @@ export function Projects() {
       <ul className="border-t border-line">
         {projects.map((p) => (
           <li key={p.slug} className="border-b border-line">
-            <Link href={`/projects/${p.slug}`} data-cursor="Open" className="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-2 py-6 md:grid-cols-[1fr_2fr_auto] md:py-8">
+            <Link href={`/projects/${p.slug}`} className="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-2 py-6 md:grid-cols-[1fr_2fr_auto] md:py-8">
               <h3 className="text-xl md:text-2xl">{p.name}</h3>
               <p className="col-span-2 row-start-2 text-muted transition-colors group-hover:text-snow md:col-span-1 md:row-start-auto">{p.line}</p>
               <span aria-hidden="true" className="col-start-2 row-start-1 text-muted transition duration-300 group-hover:translate-x-1 group-hover:text-snow md:col-start-3">&rarr;</span>

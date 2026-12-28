@@ -3,18 +3,16 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from '@/lib/gsap';
 
-/** Places that use the normal system cursor: the text cursor in fields and the hand in the header. */
-const NATIVE = 'input, textarea, header a, header button';
+/** Places that use the normal system cursor: the text cursor in fields, and the hand in the header and on projects. Keep in step with globals.css. */
+const NATIVE = 'input, textarea, header :is(a, button), #projects a, main:has(article) a';
 
 /**
  * A dot that tracks the mouse exactly and a ring that trails it. The ring grows over
- * links, and shows a word over anything with data-cursor="...". Touch screens and
- * reduced motion keep the normal cursor.
+ * links. Touch screens and reduced motion keep the normal cursor.
  */
 export function Cursor() {
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
-  const label = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const mm = gsap.matchMedia();
@@ -46,9 +44,7 @@ export function Cursor() {
         ringY(e.clientY);
       };
       const read = (el: Element) => {
-        const text = el.closest<HTMLElement>('[data-cursor]')?.dataset.cursor ?? '';
-        label.current!.textContent = text;
-        hoverState = text ? 'label' : el.closest('a, button, summary, label') ? 'link' : '';
+        hoverState = el.closest('a, button, summary, label') ? 'link' : '';
         setState(hoverState);
         if (shown) setShown(true, Boolean(el.closest(NATIVE)));
       };
@@ -88,7 +84,7 @@ export function Cursor() {
 
   return (
     <div aria-hidden="true">
-      <div ref={ring} className="cursor-ring"><span ref={label} /></div>
+      <div ref={ring} className="cursor-ring"><span /></div>
       <div ref={dot} className="cursor-dot" />
     </div>
   );
