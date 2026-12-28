@@ -46,6 +46,33 @@ export const projects: Project[] = [
     source: 'https://github.com/TalhaKhattakk/BRICKS',
   },
   {
+    slug: 'konvert',
+    name: 'Konvert',
+    kind: 'Windows app',
+    status: 'Working app, version 0.1',
+    line: 'Change a file to another format with one shortcut.',
+    summary:
+      'A Windows app that turns files into other formats. Select a file, press a shortcut and pick what it should become. Everything happens on your own PC.',
+    problem:
+      'Changing a photo or document to another format often means uploading it to a website you know nothing about. For private files, that is a bad trade.',
+    approach:
+      'Keep the work on the computer and make it quicker than opening a browser. Konvert waits quietly by the clock, and one shortcut opens it with the files you have selected.',
+    features: [
+      { title: 'Three ways in', text: 'Press Ctrl+Alt+K on selected files, drop them on the window, or right-click and choose Konvert.' },
+      { title: 'Photos and PDFs', text: 'Changes images such as HEIC, PNG, WEBP and JPG into each other or into PDF, joins several into one PDF, and turns PDF pages into images or text.' },
+      { title: 'Office files', text: 'Turns Word, Excel and PowerPoint files into PDF, images or text, using the Microsoft Office or LibreOffice already on the PC.' },
+    ],
+    details: [
+      'The engine finds its own route between formats. A Word file becomes an image by going through PDF, without the user having to know.',
+      'Conversions run in a temporary folder, so a failed one never leaves half a file behind, and existing files are never overwritten.',
+      'Office runs hidden with macros switched off, and Konvert stops it if it gets stuck.',
+    ],
+    note: 'The app works and I am still improving it. It runs from its source code for now, as there is no installer yet. I publish the code step by step, so GitHub can be a little behind the app.',
+    next: 'An installer, so anyone can use it without setting up Python first.',
+    stack: ['Python', 'PySide6', 'Pillow', 'PDFium'],
+    source: 'https://github.com/TalhaKhattakk/konvert',
+  },
+  {
     slug: 'smartautos',
     name: 'SmartAutos',
     kind: 'Online marketplace',
