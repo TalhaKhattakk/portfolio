@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Magnetic } from '@/components/motion/magnetic';
+import { ProjectLinks } from '@/components/ui/project-links';
 import { ProjectShot } from '@/components/ui/project-shot';
 import { SplitHeading } from '@/components/motion/split-heading';
 import { projects } from '@/content/projects';
@@ -40,6 +41,7 @@ export default async function ProjectPage({ params }: Props) {
           <span className="rise"><span>{p.name}</span></span>
         </h1>
           <p className="max-w-[38rem] text-muted md:text-lg md:leading-relaxed">{p.summary}</p>
+          <ProjectLinks project={p} />
           <dl className="mt-6 grid w-full gap-5 border-t border-line pt-8 md:grid-cols-3 md:gap-8">
             <div><dt className="mb-1 font-mono text-sm text-accent">Type</dt><dd className="text-muted">{p.kind}</dd></div>
             <div><dt className="mb-1 font-mono text-sm text-accent">Status</dt><dd className="text-muted">{p.status}</dd></div>
@@ -49,6 +51,7 @@ export default async function ProjectPage({ params }: Props) {
       <div className="wrap pb-14"><ProjectShot project={p} preload /></div>
       <div className="wrap">
         <Block title="The idea"><p>{p.problem}</p></Block>
+        {p.approach && <Block title="The approach"><p>{p.approach}</p></Block>}
         <Block title="What it does">
           <dl className="grid gap-6">
             {p.features.map((f) => (
@@ -60,6 +63,7 @@ export default async function ProjectPage({ params }: Props) {
           <ul className="grid list-disc gap-4 pl-5 marker:text-accent">{p.details.map((d) => <li key={d}>{d}</li>)}</ul>
         </Block>
         <Block title="Where it stands"><p>{p.note}</p></Block>
+        {p.next && <Block title="What comes next"><p>{p.next}</p></Block>}
       </div>
       <nav aria-label="Next project" className="mt-8 border-t border-line">
         <div className="wrap flex flex-wrap items-center justify-between gap-6 py-12">

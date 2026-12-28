@@ -6,13 +6,45 @@ export type Project = {
   line: string; // one short sentence for the home page
   summary: string;
   problem: string;
+  approach?: string;
   features: { title: string; text: string }[];
   details: string[];
   note: string;
+  next?: string;
   stack: string[];
+  live?: string;
+  source?: string;
 };
 
 export const projects: Project[] = [
+  {
+    slug: 'bricks',
+    name: 'BRICKS',
+    kind: 'Business management system',
+    status: 'Website live, server offline',
+    line: 'A website and back office for a brick maker.',
+    summary:
+      'A website and management system for a brick manufacturing business. Customers ask for bulk quotes online, and staff run production, sales and deliveries from one place.',
+    problem:
+      'A brick business has a lot moving at once: kiln batches, workers, trucks, suppliers and bulk orders. When those records are kept apart, it is hard to see how the business is really doing.',
+    approach:
+      'One system with two sides. The public website turns visitors into quote requests, and the admin side takes each request from first review to price to delivery, next to the records that make it possible.',
+    features: [
+      { title: 'For customers', text: 'A product catalogue, a bulk quote form, and an account that shows the status of every request.' },
+      { title: 'For the factory', text: 'Batches followed from mixing to ready, with raw material used, bricks fired and rejection rates, plus workers, trucks and drivers.' },
+      { title: 'For the office', text: 'Quotes, sales, suppliers, income and expenses, with totals on a dashboard.' },
+    ],
+    details: [
+      'Sales, finance, production and staff records are only sent to admin accounts. The server checks this itself and does not rely on the browser.',
+      'Passwords are stored as bcrypt hashes, and new customers confirm their email before they can sign in.',
+      'The server refuses impossible records, such as a rejection rate above 100% or a sale with no quantity.',
+    ],
+    note: 'The public website is live. The server behind sign-in, the catalogue and quote requests is offline at the moment, so those parts only work when the project is run from its source code.',
+    next: 'Bring the server back online, draw the dashboard charts from real records instead of sample figures, and finish the PDF and CSV report downloads.',
+    stack: ['React', 'Tailwind CSS', 'Node.js', 'Express', 'MongoDB'],
+    live: 'https://brick-lime.vercel.app/',
+    source: 'https://github.com/TalhaKhattakk/BRICKS',
+  },
   {
     slug: 'smartautos',
     name: 'SmartAutos',
