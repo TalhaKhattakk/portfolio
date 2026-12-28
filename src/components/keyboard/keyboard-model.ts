@@ -81,8 +81,7 @@ export class KeyboardModel {
   private display;
 
   constructor(
-    private keyFont: string,
-    private screenFont: string,
+    private font: string,
     anisotropy: number,
     private calm: boolean,
   ) {
@@ -109,8 +108,9 @@ export class KeyboardModel {
     glass.position.y = 0.175;
     const screen = new THREE.Group();
     screen.add(frame, glass);
-    screen.position.set(-1.2, 0.03, -3.25);
-    screen.rotation.x = 0.16;
+    // Propped up to face the viewer, so text on it is not stretched or slanted
+    screen.position.set(-1.2, 0.3, -3.05);
+    screen.rotation.x = 0.5;
     this.group.add(screen);
 
     // Dial, turned by page scroll
@@ -187,8 +187,13 @@ export class KeyboardModel {
           const line = Math.floor(n / GRID);
           n++;
           ctx.fillStyle = isName || isEnter ? INK : SNOW;
-          ctx.font = `600 ${def.label.length > 1 ? 40 : 72}px ${this.keyFont}`;
-          ctx.fillText(def.label, (col + 0.5) * CELL, (line + 0.53) * CELL);
+          ctx.font = `500 ${def.label.length > 1 ? 42 : 70}px ${this.font}`;
+          // Key tops are seen at an angle, which flattens them, so legends are drawn narrower
+          ctx.save();
+          ctx.translate((col + 0.5) * CELL, (line + 0.53) * CELL);
+          ctx.scale(0.76, 1);
+          ctx.fillText(def.label, 0, 0);
+          ctx.restore();
           const plane = new THREE.PlaneGeometry(0.6, 0.6);
           const uv = plane.attributes.uv;
           for (let i = 0; i < uv.count; i++)
@@ -322,21 +327,24 @@ export class KeyboardModel {
     this.drawn = state;
     const { ctx, texture } = this.display;
     const { width, height } = ctx.canvas;
+    const pad = 60;
     ctx.fillStyle = '#050607';
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = SNOW;
-    ctx.textBaseline = 'middle';
-    ctx.font = `500 108px ${this.screenFont}`;
-    ctx.letterSpacing = '-2px';
-    // The tilted view flattens the screen and slants its left side, so letters are
-    // drawn narrower and leaning slightly back to look natural
-    const textWidth = ctx.measureText(this.text).width;
-    const squeeze = Math.min(0.76, (width - 130) / Math.max(textWidth, 1));
-    ctx.save();
-    ctx.transform(squeeze, 0, 0.12, 1, 56, height / 2 + 6);
-    ctx.fillText(this.text, 0, 0);
-    if (caret) ctx.fillRect(textWidth + 12, -58, 8, 104);
-    ctx.restore();
+    ctx.textBaseline = 'alphabetic';
+    ctx.letterSpacing = '-1px';
+    // One comfortable size, only made smaller when a long line would not fit
+    let size = 84;
+    ctx.font = `500 ${size}px ${this.font}`;
+    const full = ctx.measureText(this.text).width;
+    const space = width - pad * 2 - 16;
+    if (full > space) {
+      size *= space / full;
+      ctx.font = `500 ${size}px ${this.font}`;
+    }
+    // Capitals are 0.727 of the font size in Inter, so this centres them vertically
+    ctx.fillText(this.text, pad, (height + size * 0.727) / 2);
+    if (caret) ctx.fillRect(pad + Math.min(full, space) + 9, (height - size) / 2, 5, size);
     texture.needsUpdate = true;
   }
 
