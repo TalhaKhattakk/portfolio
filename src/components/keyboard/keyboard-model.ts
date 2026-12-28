@@ -16,6 +16,8 @@ const NAME_TIME = 6;
 const HINT_TIME = 3.5;
 // Seconds a letter takes to light up on the screen
 const LETTER_TIME = 0.16;
+const GAME_TIME = 15;
+const TARGET = '#3f86ff';
 
 type KeyDef = { id: string; label: string; w: number };
 type Key = {
@@ -32,6 +34,7 @@ type Key = {
   delay: number;
 };
 type Wave = { x: number; z: number; start: number };
+type Game = { start: number; end: number; score: number; target: string };
 
 const letters = (s: string): KeyDef[] => [...s].map((c) => ({ id: c.toLowerCase(), label: c, w: 1 }));
 const ROWS: KeyDef[][] = [
@@ -90,6 +93,9 @@ export class KeyboardModel {
   private caretX = 0;
   private caretAt = 0;
   private panel: HTMLCanvasElement;
+  private game: Game | null = null;
+  private wildUntil = 0;
+  private partyUntil = 0;
   private knob = new THREE.Group();
   private display;
 
@@ -131,7 +137,8 @@ export class KeyboardModel {
     const screen = new THREE.Group();
     screen.add(frame, glass);
     // Propped up to face the viewer, so text on it is not stretched or slanted
-    screen.position.set(-1.2, 0.3, -3.05);
+    screen.position.set(-1.06, 0.27, -3.05);
+    screen.scale.setScalar(0.94);
     screen.rotation.x = 0.5;
     this.group.add(screen);
 
@@ -209,7 +216,7 @@ export class KeyboardModel {
           const line = Math.floor(n / GRID);
           n++;
           ctx.fillStyle = isName || isEnter ? INK : SNOW;
-          ctx.font = `500 ${def.label.length > 1 ? 42 : 70}px ${this.font}`;
+          ctx.font = `500 ${def.label.length > 1 ? 48 : 70}px ${this.font}`;
           // Key tops are seen at an angle, which flattens them, so legends are drawn narrower
           ctx.save();
           ctx.translate((col + 0.5) * CELL, (line + 0.53) * CELL);
@@ -278,10 +285,76 @@ export class KeyboardModel {
   }
 
   /** Shows a short message, which the next key press replaces. */
-  say(message: string) {
+  say(message: string, seconds = 2.5) {
     this.userTyped = false;
     this.text = message;
-    this.restAt = this.time + 2.5;
+    this.restAt = this.time + seconds;
+    this.idleSince = Infinity;
+  }
+
+  /** A happy wave from left to right. */
+  cheer() {
+    for (let i = 0; i < 6; i++) this.waves.push({ x: -6 + i * 2.4, z: 0, start: this.time + i * 0.14 });
+  }
+
+  /** The keys get the shakes. */
+  goWild(seconds: number) {
+    this.wildUntil = this.time + seconds;
+  }
+
+  /** Every colour runs through the keys. */
+  party(seconds: number) {
+    this.partyUntil = this.time + seconds;
+  }
+
+  get playing() {
+    return this.game !== null;
+  }
+
+  /** A short game: hit the glowing key, then the next one, until the time is up. */
+  startGame() {
+    this.say('Hit the blue keys', Infinity);
+    this.waves = [];
+    const start = this.time + 2;
+    this.game = { start, end: start + GAME_TIME, score: 0, target: '' };
+  }
+
+  hit(id: string) {
+    const key = this.byId.get(id);
+    const { game } = this;
+    if (!key || !game) return;
+    this.lastAction = this.time;
+    key.held = 0.13;
+    if (id === 'escape') {
+      this.game = null;
+      this.say('Game stopped');
+    } else if (id === game.target) {
+      game.score++;
+      this.nextTarget(game);
+    }
+  }
+
+  private nextTarget(game: Game) {
+    // The four silver keys are always bright, so they are left out
+    const options = this.keys.filter((k) => /^[a-z]$/.test(k.id) && !NAME.has(k.id) && k.id !== game.target);
+    const key = options[Math.floor(Math.random() * options.length)];
+    key.material.emissive.set(TARGET);
+    game.target = key.id;
+  }
+
+  private updateGame(game: Game) {
+    const t = this.time;
+    this.lastAction = t;
+    if (t < game.start) return;
+    const hits = `${game.score} ${game.score === 1 ? 'hit' : 'hits'}`;
+    if (t >= game.end) {
+      this.game = null;
+      this.say(`Time! You got ${hits}`, 7);
+      this.cheer();
+      return;
+    }
+    if (!game.target) this.nextTarget(game);
+    this.text = `${Math.ceil(game.end - t)}s left, ${hits}`;
   }
 
   update(delta: number, scroll: number) {
@@ -307,6 +380,11 @@ export class KeyboardModel {
       const hinting = (turn % 1) * (NAME_TIME + HINT_TIME) > NAME_TIME;
       this.text = hinting ? HINTS[Math.floor(turn) % HINTS.length] : OWNER;
     }
+    if (this.game) this.updateGame(this.game);
+    // Both effects fade out over their last half second
+    const wild = this.calm ? 0 : THREE.MathUtils.clamp((this.wildUntil - t) * 2, 0, 1);
+    const party = THREE.MathUtils.clamp((this.partyUntil - t) * 2, 0, 1);
+    this.group.position.x = wild * Math.sin(t * 47) * 0.025;
     // A slow ripple while nobody is touching it
     if (!this.calm && !this.hover && t > 3 && t - this.lastAction > 3.2) {
       const k = this.keys[Math.floor(Math.random() * this.keys.length)];
@@ -325,7 +403,7 @@ export class KeyboardModel {
         glow = 1.3;
       }
       if (!this.calm) {
-        if (this.hover) {
+        if (this.hover && !this.game) {
           const dx = Math.max(0, Math.abs(k.x - this.hover.x) - (k.w - 1) / 2);
           const near = Math.max(0, 1 - Math.hypot(dx, k.z - this.hover.z) / 2);
           press = Math.max(press, near * near * 0.8);
@@ -341,8 +419,19 @@ export class KeyboardModel {
           }
         }
       }
+      if (wild) {
+        press = Math.max(press, wild * (0.5 + 0.5 * Math.sin(t * 29 + k.x * 5.3 + k.z * 9.1)));
+        glow = Math.max(glow, press * 0.4);
+      }
+      const isTarget = this.game?.target === k.id;
+      if (party) {
+        const hue = k.x * 0.045 + k.z * 0.07 - (this.calm ? 0 : t * 0.3);
+        k.material.emissive.setHSL(THREE.MathUtils.euclideanModulo(hue, 1), 0.9, 0.5);
+        glow = Math.max(glow, party * 1.15);
+      } else if (isTarget) glow = 1.4;
+      else if (k.glow < 0.03) k.material.emissive.set(SILVER);
       // Damped spring
-      const target = -press * 0.32;
+      const target = isTarget && !press ? 0.14 : -press * 0.32;
       for (let i = 0; i < steps; i++) {
         k.v += ((target - k.y) * 420 - k.v * 27) * (dt / steps);
         k.y += k.v * (dt / steps);
@@ -390,11 +479,11 @@ export class KeyboardModel {
     const t = this.time;
     const { text } = this;
     if (text !== this.shown) {
-      // Letters already there stay lit, and new ones light up from left to right
+      // Letters already there stay lit, and new ones light up from left to right (the game score just changes)
       let same = 0;
       while (same < text.length && text[same] === this.shown[same]) same++;
       this.born.length = same;
-      for (let i = same; i < text.length; i++) this.born.push(this.calm ? -1 : t + (i - same) * 0.022);
+      for (let i = same; i < text.length; i++) this.born.push(this.calm || this.game?.target ? -1 : t + (i - same) * 0.022);
       this.shown = text;
       this.caretAt = t;
     }

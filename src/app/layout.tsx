@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono, Hanken_Grotesk, Inter } from 'next/font/google';
 import { Cursor } from '@/components/motion/cursor';
+import { DevNote } from '@/components/layout/dev-note';
 import { Footer } from '@/components/layout/footer';
 import { Header } from '@/components/layout/header';
 import { SmoothScroll } from '@/components/motion/smooth-scroll';
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <SmoothScroll />
         <Cursor />
+        <DevNote />
         <Header />
         <main id="main" tabIndex={-1} className="outline-none">{children}</main>
         <Footer />

@@ -4,7 +4,7 @@ import { Environment, Lightformer } from '@react-three/drei';
 import { Canvas, type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { findCommand, NOT_FOUND } from '@/lib/keyboard-commands';
+import { findCommand, findEgg, NOT_FOUND } from '@/lib/keyboard-commands';
 import { KeyboardModel } from './keyboard-model';
 
 const FOV = 28;
@@ -17,27 +17,52 @@ function Keyboard({ calm, active }: { calm: boolean; active: boolean }) {
   const pointer = useRef({ x: 0, y: 0 });
   const timer = useRef(0);
 
+  /** Follows the page's own link, which keeps the smooth scrolling and page transitions. */
+  const follow = (href: string, delay: number) => {
+    timer.current = window.setTimeout(() => {
+      const link = document.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
+      if (link) link.click();
+      else window.location.assign(href);
+    }, delay);
+  };
+
+  const hatch = (m: KeyboardModel, egg: NonNullable<ReturnType<typeof findEgg>>) => {
+    if (egg === 'play') return m.startGame();
+    if (egg === 'coffee') {
+      m.say('Too much coffee!', 4);
+      return m.goWild(4);
+    }
+    if (egg === 'party') {
+      m.say('Party time!', 6);
+      return m.party(6);
+    }
+    m.cheer();
+    if (egg === 'hello') return m.say('Hey, nice to meet you', 4);
+    m.say("Great, let's talk", 4);
+    follow('/#contact', 1400);
+  };
+
   /** Presses a key. A finished command word opens its section or project after a short pause, or at once with Enter. */
   const press = (id: string, char?: string) => {
     const m = modelRef.current;
     if (!m) return;
+    if (m.playing) return m.hit(id);
     const before = m.typed;
     if (!m.type(id, true, char)) return;
     clearTimeout(timer.current);
     const enter = id === 'enter';
-    const command = findCommand(enter ? before : m.typed);
-    if (!command) {
+    const word = enter ? before : m.typed;
+    const command = findCommand(word);
+    const egg = findEgg(word);
+    if (!command && !egg) {
       if (enter && before.trim()) m.say(NOT_FOUND);
       return;
     }
     const open = () => {
+      if (egg) return hatch(m, egg);
+      if (!command) return;
       m.say(`Opening ${command.label}`);
-      timer.current = window.setTimeout(() => {
-        // Following the page's own link keeps the smooth scrolling and page transitions
-        const link = document.querySelector<HTMLAnchorElement>(`a[href="${command.href}"]`);
-        if (link) link.click();
-        else window.location.assign(command.href);
-      }, 450);
+      follow(command.href, 450);
     };
     if (enter) open();
     else timer.current = window.setTimeout(open, 600);
@@ -73,12 +98,14 @@ function Keyboard({ calm, active }: { calm: boolean; active: boolean }) {
     const down = (e: KeyboardEvent) => {
       const m = modelRef.current;
       if (!m || e.ctrlKey || e.metaKey || e.altKey) return;
-      // Leave real controls alone, so Tab, Enter and form fields keep working
-      if (document.activeElement && document.activeElement !== document.body) return;
       const id = e.key.toLowerCase();
+      // Leave form fields, the open menu, and Enter or Space on a focused link or button alone
+      const focused = document.activeElement;
+      if (focused?.closest('input, textarea, select, dialog[open]')) return;
+      if (focused && focused !== document.body && (id === 'enter' || id === ' ')) return;
       // Space scrolls the page unless the visitor is in the middle of typing
       if (id === ' ') {
-        if (!m.typed) return;
+        if (!m.typed && !m.playing) return;
         e.preventDefault();
       }
       pressRef.current(id, e.key);
