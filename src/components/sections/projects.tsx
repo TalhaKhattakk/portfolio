@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { projects } from '@/content/projects';
-import { ProjectShot } from '@/components/ui/project-shot';
 import { SplitHeading } from '@/components/motion/split-heading';
-import { Stack } from '@/components/motion/stack';
 
+/** A short list. The full story of each project is on the projects page. */
 export function Projects() {
   return (
     <section id="projects" className="wrap section">
@@ -11,22 +10,18 @@ export function Projects() {
       <p className="mx-auto mb-10 max-w-[34rem] text-balance text-center text-muted md:mb-14">
         I&apos;ve built a car parts marketplace, a clothing store and a system that forecasts Lahore&apos;s air.
       </p>
-      <Stack>
+      <ul className="border-t border-line">
         {projects.map((p) => (
-          <article key={p.slug} className="card relative grid gap-8 p-6 transition-colors hover:border-edge md:grid-cols-2 md:items-center md:gap-12 md:p-10">
-            <div className="grid gap-4">
-              <h3 className="text-2xl md:text-3xl">{p.name}</h3>
-              <p className="font-mono text-sm text-accent">{p.kind}</p>
-              <p className="max-w-[46ch] text-muted">{p.summary}</p>
-              <p className="text-sm">Status: {p.status}</p>
-              <Link href={`/projects/${p.slug}`} data-cursor="Open" className="link mt-1 font-mono text-sm after:absolute after:inset-0 after:rounded-2xl">
-                See how it works<span className="sr-only">: {p.name}</span>
-              </Link>
-            </div>
-            <ProjectShot project={p} />
-          </article>
+          <li key={p.slug} className="border-b border-line">
+            <Link href={`/projects/${p.slug}`} data-cursor="Open" className="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-2 py-6 md:grid-cols-[1fr_2fr_auto] md:py-8">
+              <h3 className="text-xl md:text-2xl">{p.name}</h3>
+              <p className="col-span-2 row-start-2 text-muted transition-colors group-hover:text-snow md:col-span-1 md:row-start-auto">{p.line}</p>
+              <span aria-hidden="true" className="col-start-2 row-start-1 text-muted transition duration-300 group-hover:translate-x-1 group-hover:text-snow md:col-start-3">&rarr;</span>
+            </Link>
+          </li>
         ))}
-      </Stack>
+      </ul>
+      <p className="mt-10 text-center md:mt-12"><Link href="/projects" className="btn btn-quiet">See all projects</Link></p>
     </section>
   );
 }

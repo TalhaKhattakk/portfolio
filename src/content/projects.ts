@@ -3,6 +3,7 @@ export type Project = {
   name: string;
   kind: string;
   status: string;
+  line: string; // one short sentence for the home page
   summary: string;
   problem: string;
   features: { title: string; text: string }[];
@@ -17,6 +18,7 @@ export const projects: Project[] = [
     name: 'SmartAutos',
     kind: 'Online marketplace',
     status: 'Working build, not yet deployed',
+    line: 'Buy and sell car parts, with checks for fit and fraud.',
     summary:
       'A marketplace for new, used and refurbished car parts in Pakistan. Buyers find parts for their own car, sellers manage orders, and admins keep listings honest.',
     problem:
@@ -39,6 +41,7 @@ export const projects: Project[] = [
     name: 'Destiny',
     kind: 'Online clothing store',
     status: 'Opening soon',
+    line: 'An online shop for a Lahore clothing brand.',
     summary:
       'A WooCommerce store for a Lahore clothing brand, selling womenswear, menswear, t-shirts, shoes and accessories in Pakistani rupees.',
     problem:
@@ -61,6 +64,7 @@ export const projects: Project[] = [
     name: 'AQIPredictor',
     kind: 'Forecasting system',
     status: 'In progress',
+    line: "Tomorrow's air quality and weather for Lahore.",
     summary:
       'A 24-hour forecast of air quality and weather for Lahore. It collects new data every hour, retrains daily, and writes plain-language warnings.',
     problem:
