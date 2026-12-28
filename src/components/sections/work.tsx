@@ -13,7 +13,7 @@ export function Work() {
       </p>
       <Stack>
         {projects.map((p) => (
-          <article key={p.slug} className="card relative grid gap-8 p-6 transition-colors hover:border-[#6b5f54] md:grid-cols-2 md:items-center md:gap-12 md:p-10">
+          <article key={p.slug} className="card relative grid gap-8 p-6 transition-colors hover:border-edge md:grid-cols-2 md:items-center md:gap-12 md:p-10">
             <div className="grid gap-4">
               <h3 className="text-2xl md:text-3xl">{p.name}</h3>
               <p className="font-mono text-sm text-accent">{p.kind}</p>

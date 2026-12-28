@@ -5,8 +5,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
  * A mechanical keyboard built entirely in code. One key unit is 1 world unit.
  * The React side only feeds it time, pointer position and typed characters.
  */
-const ACCENT = '#ff6a2b';
-const CREAM = '#f3ece0';
+const SILVER = '#d5dae1';
+const SNOW = '#f4f5f7';
+const INK = '#0e0f11';
 const MAX_TEXT = 22;
 const OWNER = 'Talha Khattak';
 
@@ -78,7 +79,6 @@ export class KeyboardModel {
   private drawn = '';
   private knob = new THREE.Group();
   private display;
-  private accent = new THREE.Color(ACCENT);
 
   constructor(
     private keyFont: string,
@@ -86,8 +86,8 @@ export class KeyboardModel {
     anisotropy: number,
     private calm: boolean,
   ) {
-    const body = new THREE.MeshStandardMaterial({ color: '#2a241f', metalness: 0.6, roughness: 0.4 });
-    const deck = new THREE.MeshStandardMaterial({ color: '#0a0908', metalness: 0.3, roughness: 0.7 });
+    const body = new THREE.MeshStandardMaterial({ color: '#3b3e44', metalness: 0.75, roughness: 0.38 });
+    const deck = new THREE.MeshStandardMaterial({ color: '#08090a', metalness: 0.3, roughness: 0.7 });
 
     const chassis = new THREE.Mesh(new RoundedBoxGeometry(13.5, 0.95, 7.5, 6, 0.3), body);
     chassis.position.set(0, -0.6, -0.55);
@@ -116,23 +116,23 @@ export class KeyboardModel {
     // Dial, turned by page scroll
     const dial = new THREE.Mesh(
       new THREE.CylinderGeometry(0.6, 0.66, 0.7, 48),
-      new THREE.MeshStandardMaterial({ color: '#3a332c', metalness: 0.9, roughness: 0.28 }),
+      new THREE.MeshStandardMaterial({ color: '#5b6068', metalness: 0.9, roughness: 0.28 }),
     );
     const mark = new THREE.Mesh(
       new THREE.BoxGeometry(0.08, 0.03, 0.42),
-      new THREE.MeshBasicMaterial({ color: ACCENT, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: SNOW, toneMapped: false }),
     );
     mark.position.set(0, 0.36, -0.3);
     this.knob.add(dial, mark);
     this.knob.position.set(5.3, 0.15, -3.25);
     this.group.add(this.knob);
 
-    // Warm glow on the surface underneath
+    // Soft glow on the surface underneath
     const glow = canvasTexture(256, 256);
     const g = glow.ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-    g.addColorStop(0, 'rgba(255,106,43,.75)');
-    g.addColorStop(0.45, 'rgba(255,90,30,.22)');
-    g.addColorStop(1, 'rgba(255,90,30,0)');
+    g.addColorStop(0, 'rgba(205,216,232,.5)');
+    g.addColorStop(0.45, 'rgba(190,203,222,.15)');
+    g.addColorStop(1, 'rgba(190,203,222,0)');
     glow.ctx.fillStyle = g;
     glow.ctx.fillRect(0, 0, 256, 256);
     const floor = new THREE.Mesh(
@@ -168,13 +168,13 @@ export class KeyboardModel {
       for (const def of row) {
         const x = left + def.w / 2;
         left += def.w;
-        const isAccent = NAME.has(def.id);
-        const isCream = def.id === 'enter';
+        const isName = NAME.has(def.id);
+        const isEnter = def.id === 'enter';
         const material = new THREE.MeshStandardMaterial({
-          color: isAccent ? ACCENT : isCream ? CREAM : def.label.length > 1 ? '#1c1815' : '#2d2722',
+          color: isName ? SILVER : isEnter ? '#8d939c' : def.label.length > 1 ? '#181a1d' : '#282b30',
           roughness: 0.5,
           metalness: 0.05,
-          emissive: ACCENT,
+          emissive: SILVER,
           emissiveIntensity: 0,
         });
         if (!caps.has(def.w)) caps.set(def.w, capGeometry(def.w));
@@ -186,7 +186,7 @@ export class KeyboardModel {
           const col = n % GRID;
           const line = Math.floor(n / GRID);
           n++;
-          ctx.fillStyle = isAccent || isCream ? '#0c0b0a' : CREAM;
+          ctx.fillStyle = isName || isEnter ? INK : SNOW;
           ctx.font = `600 ${def.label.length > 1 ? 40 : 72}px ${this.keyFont}`;
           ctx.fillText(def.label, (col + 0.5) * CELL, (line + 0.53) * CELL);
           const plane = new THREE.PlaneGeometry(0.6, 0.6);
@@ -308,7 +308,7 @@ export class KeyboardModel {
       const s = k.group.scale.x;
       if (s < 1) k.group.scale.setScalar(Math.min(1, s + dt * 4.5));
       k.glow += (glow - k.glow) * (1 - Math.exp(-(glow > k.glow ? 30 : 6) * dt));
-      k.material.emissiveIntensity = k.glow * 0.85;
+      k.material.emissiveIntensity = k.glow * 0.4;
     }
 
     this.knob.rotation.y = -scroll * 0.006;
@@ -322,9 +322,9 @@ export class KeyboardModel {
     this.drawn = state;
     const { ctx, texture } = this.display;
     const { width, height } = ctx.canvas;
-    ctx.fillStyle = '#120a06';
+    ctx.fillStyle = '#050607';
     ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = ACCENT;
+    ctx.fillStyle = SNOW;
     ctx.textBaseline = 'middle';
     ctx.font = `500 108px ${this.screenFont}`;
     ctx.letterSpacing = '-2px';

@@ -52,7 +52,7 @@ export default async function ProjectPage({ params }: Props) {
         <Block title="What it does">
           <dl className="grid gap-6">
             {p.features.map((f) => (
-              <div key={f.title}><dt className="font-semibold text-cream">{f.title}</dt><dd>{f.text}</dd></div>
+              <div key={f.title}><dt className="font-semibold text-snow">{f.title}</dt><dd>{f.text}</dd></div>
             ))}
           </dl>
         </Block>

@@ -12,7 +12,7 @@ export function ProjectShot({ project, priority }: { project: Project; priority?
       </div>
     );
   return (
-    <div className={"grid aspect-[16/10] place-items-center rounded-xl border border-dashed border-[#5a5047] text-sm text-muted"}>
+    <div className={"grid aspect-[16/10] place-items-center rounded-xl border border-dashed border-edge text-sm text-muted"}>
       <p className="px-6 text-center">Screenshot to come</p>
     </div>
   );

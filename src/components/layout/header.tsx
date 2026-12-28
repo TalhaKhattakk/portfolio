@@ -22,12 +22,12 @@ export function Header() {
       <div className="wrap flex h-16 items-center justify-between gap-6 font-mono text-sm">
         <Link href="/" className="font-medium">{site.name}</Link>
         <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
-          {nav.map((n) => <Link key={n.href} href={n.href} className="py-3 text-muted transition-colors hover:text-cream">{n.label}</Link>)}
-          <Link href="/#contact" className="rounded-lg border border-[#5a5047] px-4 py-2 transition-colors hover:border-accent hover:text-accent">Contact</Link>
+          {nav.map((n) => <Link key={n.href} href={n.href} className="py-3 text-muted transition-colors hover:text-snow">{n.label}</Link>)}
+          <Link href="/#contact" className="rounded-lg border border-edge px-4 py-2 transition-colors hover:border-accent hover:text-accent">Contact</Link>
         </nav>
         <button type="button" className="py-3 md:hidden" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>Menu</button>
       </div>
-      <dialog ref={menu} aria-label="Menu" data-lenis-prevent className="m-0 h-dvh max-h-none w-full max-w-none bg-ink text-cream">
+      <dialog ref={menu} aria-label="Menu" data-lenis-prevent className="m-0 h-dvh max-h-none w-full max-w-none bg-ink text-snow">
         <div className="wrap flex h-full flex-col pb-10">
           <div className="flex h-16 items-center justify-end font-mono text-sm">
             <button type="button" className="py-3" onClick={close}>Close</button>

@@ -123,14 +123,14 @@ export default function KeyboardScene({ calm }: { calm: boolean }) {
         style={{ touchAction: 'pan-y' }}
       >
         <ambientLight intensity={0.5} />
-        <directionalLight position={[0, 4, 12]} intensity={0.9} color="#ffd9bd" />
-        <directionalLight position={[0, 9, 4]} intensity={2.1} color="#ffe9d2" />
-        <directionalLight position={[8, 3, -7]} intensity={2.4} color="#ff6a2b" />
-        <directionalLight position={[-8, 3, -7]} intensity={2.4} color="#ff6a2b" />
+        <directionalLight position={[0, 4, 12]} intensity={0.9} color="#f1f4f8" />
+        <directionalLight position={[0, 9, 4]} intensity={2.1} color="#ffffff" />
+        <directionalLight position={[8, 3, -7]} intensity={2.4} color="#dbe4f0" />
+        <directionalLight position={[-8, 3, -7]} intensity={2.4} color="#dbe4f0" />
         <Environment resolution={128} frames={1}>
-          <Lightformer form="rect" intensity={2.2} position={[0, 6, -6]} scale={[14, 2, 1]} color="#ffe3c7" />
-          <Lightformer form="rect" intensity={2} position={[-8, 2, -1]} rotation-y={Math.PI / 2} scale={[8, 1.5, 1]} color="#ff7a3d" />
-          <Lightformer form="rect" intensity={2} position={[8, 2, -1]} rotation-y={-Math.PI / 2} scale={[8, 1.5, 1]} color="#ff7a3d" />
+          <Lightformer form="rect" intensity={2.2} position={[0, 6, -6]} scale={[14, 2, 1]} color="#ffffff" />
+          <Lightformer form="rect" intensity={2} position={[-8, 2, -1]} rotation-y={Math.PI / 2} scale={[8, 1.5, 1]} color="#cfd9e6" />
+          <Lightformer form="rect" intensity={2} position={[8, 2, -1]} rotation-y={-Math.PI / 2} scale={[8, 1.5, 1]} color="#cfd9e6" />
         </Environment>
         <Keyboard calm={calm} active={active} />
       </Canvas>

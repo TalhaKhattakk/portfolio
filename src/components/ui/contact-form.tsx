@@ -82,7 +82,7 @@ export function ContactForm() {
           <div key={f.id}>
             <label htmlFor={f.id} className="text-sm">{f.label}</label>
             {f.id === 'message' ? <textarea {...shared} rows={4} /> : <input {...shared} type={f.type ?? 'text'} autoComplete={f.auto} />}
-            {errors[f.id] && <p id={`${f.id}-error`} className="mt-2 text-sm text-[#ffb3a0]">{errors[f.id]}</p>}
+            {errors[f.id] && <p id={`${f.id}-error`} className="mt-2 text-sm text-[#ff9c9c]">{errors[f.id]}</p>}
           </div>
         );
       })}
