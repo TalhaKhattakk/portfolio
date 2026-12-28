@@ -36,7 +36,7 @@ export function Hero() {
           <span className="rise"><span>built <span className="wipe text-snow">start to finish.</span></span></span>
         </h1>
         <p className="fade-in max-w-[34rem] text-balance text-muted md:text-lg md:leading-relaxed">
-          I&apos;m Talha Khattak, a Software Developer. I make software and other good stuff.
+          I&apos;m Talha Khattak, a Software Developer. I turn ideas into websites, online stores and apps, and you work with me directly.
         </p>
         <div className="fade-in pointer-events-auto mt-2 flex flex-wrap justify-center gap-3">
           <Magnetic><a href="#contact" className="btn">Start a project</a></Magnetic>

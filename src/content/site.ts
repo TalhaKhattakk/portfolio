@@ -36,7 +36,7 @@ export const services = [
 ];
 
 export const about = {
-  lead: "I'm Talha, a Software Developer who works solo. When you hire me, you talk to the person writing the code, from the first plan to the final test.",
+  lead: "I'm Talha. I plan it, build it and test it myself, so nothing gets lost between the person you talk to and the person writing the code.",
   note: 'I also tell you plainly what works today and what is still to come.',
 };
 
