@@ -32,7 +32,7 @@ export function Hero() {
       <div className="wrap pointer-events-none relative z-10 grid justify-items-center gap-5 text-center">
         <h1 className="text-[clamp(2.1rem,4.4vw,3.6rem)] text-muted">
           <span className="rise"><span>Websites and apps,</span></span>
-          <span className="rise"><span>built <span className="text-snow">start to finish.</span></span></span>
+          <span className="rise"><span>built <span className="wipe text-snow">start to finish.</span></span></span>
         </h1>
         <p className="fade-in max-w-[34rem] text-balance text-muted md:text-lg md:leading-relaxed">
           I&apos;m Talha Khattak, a Software Developer. I make software and other good stuff.
