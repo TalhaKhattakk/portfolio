@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef } from 'react';
+import { SplitHeading } from '@/components/motion/split-heading';
+import { Tag } from '@/components/ui/tag';
 import { about, skills } from '@/content/site';
 import { gsap, MOTION_OK, SplitText, useGSAP } from '@/lib/gsap';
 
@@ -23,14 +25,24 @@ export function About() {
 
   return (
     <section id="about" className="section border-y border-line">
-      <div className="wrap grid justify-items-center gap-14 md:gap-20">
-        <h2 className="sr-only">About me</h2>
-        <p ref={text} className="max-w-[44rem] text-balance text-center font-display text-[clamp(1.35rem,2.5vw,1.9rem)] font-medium leading-snug tracking-tight">{about}</p>
-        <dl className="grid w-full gap-6 text-center sm:grid-cols-2 lg:grid-cols-4">
+      <div className="wrap">
+        <SplitHeading className="title">About me</SplitHeading>
+        <p ref={text} className="mx-auto max-w-[42rem] text-balance text-center font-display text-[clamp(1.25rem,2.1vw,1.6rem)] font-medium leading-snug tracking-tight">{about.lead}</p>
+        <p className="mx-auto mt-4 max-w-[34rem] text-balance text-center text-muted">{about.note}</p>
+
+        <h3 className="mb-10 mt-14 flex items-center gap-5 font-mono text-sm font-normal tracking-normal text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line md:mb-12 md:mt-20">
+          Tools I use
+        </h3>
+        <ul className="grid gap-x-12 gap-y-10 md:grid-cols-3">
           {skills.map((s) => (
-            <div key={s.group}><dt className="mb-2 font-mono text-sm text-accent">{s.group}</dt><dd className="mx-auto max-w-[24ch] text-sm leading-relaxed text-muted">{s.items}</dd></div>
+            <li key={s.group}>
+              <h4 className="mb-4 flex items-center gap-3 font-semibold tracking-tight before:h-px before:w-5 before:bg-accent">{s.group}</h4>
+              <ul className="flex flex-wrap gap-2">
+                {s.tools.map((t) => <Tag key={t}>{t}</Tag>)}
+              </ul>
+            </li>
           ))}
-        </dl>
+        </ul>
       </div>
     </section>
   );

@@ -35,12 +35,13 @@ export const services = [
   },
 ];
 
-export const about =
-  'When you hire me, you talk to the person writing the code. I plan it, design it, build it and test it. And I tell you plainly what works today and what is still to come.';
+export const about = {
+  lead: "I'm Talha, a Software Developer who works solo. When you hire me, you talk to the person writing the code, from the first plan to the final test.",
+  note: 'I also tell you plainly what works today and what is still to come.',
+};
 
 export const skills = [
-  { group: 'Front end', items: 'React, Tailwind CSS, HTML, CSS, JavaScript' },
-  { group: 'Back end', items: 'Node.js, Express, MongoDB, Python, FastAPI' },
-  { group: 'WordPress', items: 'WooCommerce, Elementor, theme setup, backups' },
-  { group: 'Data', items: 'scikit-learn, PyTorch, LangGraph, Streamlit' },
+  { group: 'Languages', tools: ['JavaScript', 'Python', 'C#', 'HTML', 'CSS'] },
+  { group: 'Web and product', tools: ['React', 'Next.js', 'Node.js', 'Flutter', 'Tailwind CSS', 'WordPress', 'WooCommerce', 'Elementor'] },
+  { group: 'Backend and data', tools: ['Express', 'FastAPI', 'MongoDB', 'PyTorch', 'scikit-learn', 'LangGraph'] },
 ];
