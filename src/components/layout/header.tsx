@@ -12,7 +12,14 @@ export function Header() {
     const onScroll = () => setSolid(window.scrollY > 40);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    // The full menu bar appears on wide screens, so the phone menu makes way for it
+    const wide = matchMedia('(min-width: 768px)');
+    const onWide = () => { if (wide.matches) menu.current?.close(); };
+    wide.addEventListener('change', onWide);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      wide.removeEventListener('change', onWide);
+    };
   }, []);
 
   const close = () => menu.current?.close();

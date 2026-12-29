@@ -46,6 +46,7 @@ function reflections(renderer: THREE.WebGLRenderer) {
 /** Turns key presses into typing, page links and the hidden words. */
 function createTyping(model: KeyboardModel) {
   let timer = 0;
+  let lastKey = -Infinity;
 
   /** Follows the page's own link, which keeps the smooth scrolling and page transitions. */
   const follow = (href: string, delay: number) => {
@@ -105,9 +106,11 @@ function createTyping(model: KeyboardModel) {
     if (focused && focused !== document.body && (id === 'enter' || id === ' ')) return;
     // Space scrolls the page unless the visitor is in the middle of typing
     if (id === ' ') {
-      if (!model.typed && !model.playing) return;
+      const typing = model.typed && e.timeStamp - lastKey < 2000;
+      if (!typing && !model.playing) return;
       e.preventDefault();
     }
+    if (id.length === 1) lastKey = e.timeStamp;
     press(id, e.key);
   };
 
@@ -115,7 +118,7 @@ function createTyping(model: KeyboardModel) {
 }
 
 /** Builds the scene inside `holder` and returns a function that removes it again. */
-function mountKeyboard(holder: HTMLElement, calm: boolean) {
+function mountKeyboard(holder: HTMLElement, calm: boolean, onFail: () => void) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const canvas = renderer.domElement;
@@ -248,7 +251,7 @@ function mountKeyboard(holder: HTMLElement, calm: boolean) {
     if (page.signal.aborted) built.dispose();
     else start(built);
   };
-  build();
+  build().catch(onFail);
 
   return () => {
     page.abort();
@@ -261,8 +264,14 @@ function mountKeyboard(holder: HTMLElement, calm: boolean) {
   };
 }
 
-export default function KeyboardScene({ calm }: { calm: boolean }) {
+export default function KeyboardScene({ calm, onFail }: { calm: boolean; onFail: () => void }) {
   const holder = useRef<HTMLDivElement>(null);
-  useEffect(() => mountKeyboard(holder.current!, calm), [calm]);
+  useEffect(() => {
+    try {
+      return mountKeyboard(holder.current!, calm, onFail);
+    } catch {
+      onFail(); // no 3D support
+    }
+  }, [calm, onFail]);
   return <div ref={holder} className="h-full w-full" aria-hidden="true" />;
 }

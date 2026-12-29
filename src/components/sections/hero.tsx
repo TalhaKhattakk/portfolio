@@ -2,17 +2,20 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Component, useSyncExternalStore } from 'react';
+import { Component, useCallback, useState, useSyncExternalStore } from 'react';
 import { MOTION_OK } from '@/lib/gsap';
 import { Magnetic } from '@/components/motion/magnetic';
 
 const KeyboardScene = dynamic(() => import('@/components/keyboard/keyboard-scene'), { ssr: false });
 
-/** If WebGL is missing or fails, the hero simply stays as text. */
-class SceneBoundary extends Component<{ children: React.ReactNode }, { failed: boolean }> {
+/** Catches a keyboard that could not be downloaded or crashed. */
+class SceneBoundary extends Component<{ children: React.ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
   }
   render() {
     return this.state.failed ? null : this.props.children;
@@ -27,9 +30,13 @@ const watchMotion = (cb: () => void) => {
 
 export function Hero() {
   const calm = useSyncExternalStore(watchMotion, () => !matchMedia(MOTION_OK).matches, () => false);
+  // Without 3D support the hero is just its text, with no empty space below
+  const [has3d, setHas3d] = useState(true);
+  const onFail = useCallback(() => setHas3d(false), []);
 
   return (
-    <section className="flex flex-col overflow-clip pt-28 md:min-h-[max(100svh,46rem)] md:pt-32">
+    <section className={`flex flex-col overflow-clip pt-28 md:pt-32 ${has3d ? 'needs-3d md:min-h-[max(100svh,46rem)]' : ''}`}>
+      <noscript><style>{'.needs-3d { min-height: 0 !important } .needs-3d > .only-3d { display: none }'}</style></noscript>
       <div className="wrap pointer-events-none relative z-10 grid justify-items-center gap-5 text-center">
         <h1 className="text-[clamp(2.1rem,4.4vw,3.6rem)] text-muted">
           <span className="rise"><span>Websites and apps,</span></span>
@@ -43,16 +50,20 @@ export function Hero() {
           <Magnetic><Link href="/projects" className="btn btn-quiet">My projects</Link></Magnetic>
         </div>
       </div>
-      {/* The scene starts behind the text so its glow has no visible edge */}
-      <div className="relative -mt-8 aspect-[3/2] max-h-[24rem] md:-mt-10 md:aspect-auto md:max-h-none md:min-h-[24rem] md:flex-1">
-        <div className="absolute inset-0 [mask-image:linear-gradient(transparent,black_14%,black_84%,transparent)]">
-          <SceneBoundary><KeyboardScene key={String(calm)} calm={calm} /></SceneBoundary>
-        </div>
-      </div>
-      <p className="caption wrap md:pb-8 text-center text-sm text-muted">
-        <span>You can write on this keyboard</span>
-        <span>Fun fact: write &ldquo;projects&rdquo;, &ldquo;about&rdquo; or a project name to go there</span>
-      </p>
+      {has3d && (
+        <>
+          {/* The scene starts behind the text so its glow has no visible edge */}
+          <div className="only-3d relative -mt-8 aspect-[3/2] max-h-[24rem] md:-mt-10 md:aspect-auto md:max-h-none md:min-h-[24rem] md:flex-1">
+            <div className="absolute inset-0 [mask-image:linear-gradient(transparent,black_14%,black_84%,transparent)]">
+              <SceneBoundary onFail={onFail}><KeyboardScene key={String(calm)} calm={calm} onFail={onFail} /></SceneBoundary>
+            </div>
+          </div>
+          <p className="only-3d caption wrap md:pb-8 text-center text-sm text-muted">
+            <span>You can write on this keyboard</span>
+            <span>Fun fact: write &ldquo;projects&rdquo;, &ldquo;about&rdquo; or a project name to go there</span>
+          </p>
+        </>
+      )}
     </section>
   );
 }

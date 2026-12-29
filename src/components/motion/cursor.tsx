@@ -3,12 +3,12 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from '@/lib/gsap';
 
-/** Places that use the normal system cursor: the text cursor in fields, and the hand in the header and on projects. Keep in step with globals.css. */
-const NATIVE = 'input, textarea, header :is(a, button), #projects a, main:has(article) a';
+/** Places that use the normal system cursor: the text cursor in fields, and the hand on links and buttons. Keep in step with globals.css. */
+const NATIVE = 'input, textarea, a, button';
 
 /**
- * A dot that tracks the mouse exactly and a ring that trails it. The ring grows over
- * links. Touch screens and reduced motion keep the normal cursor.
+ * A dot that tracks the mouse exactly and a ring that trails it. Touch screens and
+ * reduced motion keep the normal cursor.
  */
 export function Cursor() {
   const dot = useRef<HTMLDivElement>(null);
@@ -20,7 +20,6 @@ export function Cursor() {
       const root = document.documentElement;
       const ringX = gsap.quickTo(ring.current, 'x', { duration: 0.45, ease: 'power3' });
       const ringY = gsap.quickTo(ring.current, 'y', { duration: 0.45, ease: 'power3' });
-      let hoverState = '';
       let shown = false;
       let last = { x: 0, y: 0 };
       let queued = 0;
@@ -44,8 +43,6 @@ export function Cursor() {
         ringY(e.clientY);
       };
       const read = (el: Element) => {
-        hoverState = el.closest('a, button, summary, label') ? 'link' : '';
-        setState(hoverState);
         if (shown) setShown(true, Boolean(el.closest(NATIVE)));
       };
       const over = (e: PointerEvent) => read(e.target as Element);
@@ -59,7 +56,7 @@ export function Cursor() {
         });
       };
       const down = () => setState('down');
-      const up = () => setState(hoverState);
+      const up = () => setState('');
       const leave = () => setShown(false);
 
       window.addEventListener('pointermove', move, { passive: true });
