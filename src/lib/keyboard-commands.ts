@@ -17,5 +17,5 @@ const EGGS = ['hello', 'hire me', 'coffee', 'party', 'play'] as const;
 export const findEgg = (text: string) => EGGS.find((egg) => egg === text.trim().toLowerCase());
 
 /** Shown on the keyboard's screen in turn with the name. */
-export const HINTS = ['Type “projects”', 'Type “contact”', 'Type “destiny”', 'Type “about”'];
+export const HINTS = ['Type “projects”', 'Type “contact”', 'Type “konvert”', 'Type “about”'];
 export const NOT_FOUND = 'Try “projects” or “about”';
