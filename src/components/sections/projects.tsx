@@ -8,7 +8,7 @@ export function Projects() {
     <section id="projects" className="wrap section">
       <SplitHeading className="title !mb-4">Projects</SplitHeading>
       <p className="mx-auto mb-10 max-w-[34rem] text-balance text-center text-muted md:mb-14">
-        I&apos;ve built a brick factory&apos;s back office, a Windows file converter, a mobile shopping app and a system that forecasts Lahore&apos;s air.
+        I&apos;ve built a Windows file converter, a system that forecasts Lahore&apos;s air, a brick factory&apos;s back office and a mobile shopping app.
       </p>
       <ul className="border-t border-line">
         {projects.map((p) => (

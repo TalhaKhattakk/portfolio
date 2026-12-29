@@ -3,7 +3,7 @@ export const site = {
   name: 'Talha Khattak',
   role: 'Software Developer',
   description:
-    'Talha Khattak is a Software Developer who builds websites, online stores and apps from start to finish. See BRICKS, Konvert, FreshCart, AQIPredictor and more.',
+    'Talha Khattak is a Software Developer who builds websites, online stores and apps from start to finish. See Konvert, AQIPredictor, BRICKS, FreshCart and more.',
   email: 'khattaktalhaa@gmail.com',
   whatsapp: '', // digits only with country code, e.g. '923001234567'
   github: 'https://github.com/TalhaKhattakk',
@@ -20,7 +20,7 @@ export const nav = [
 export const services = [
   {
     title: 'Websites and web apps',
-    text: 'Custom sites and tools with accounts, dashboards, payments and an admin side, built with React and Node.js.',
+    text: 'Custom sites and tools with accounts, dashboards and an admin side, built with React and Node.js.',
   },
   {
     title: 'WordPress and stores',
