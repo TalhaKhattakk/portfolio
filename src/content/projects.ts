@@ -90,11 +90,11 @@ export const projects: Project[] = [
       { title: 'Self-checking', text: 'Live data is compared with the training data, and extra training can start when they drift apart.' },
     ],
     details: [
-      'For AQI, the model in use has a 17% lower error than simply repeating the value from 24 hours earlier.',
+      'On past data, the AQI error is 17% lower than simply repeating the value from 24 hours earlier. Over the first 122 live hours it was off by 77 points on average, against 109.',
       'A new model replaces the old one only if it scores better on the same validation data.',
       'SHAP explanations show which inputs each forecast relies on most.',
     ],
-    note: 'Temperature, humidity and UV are forecast well and AQI moderately. Sudden smog peaks and heavy rain are often missed. The dashboard, called LahoreHawa, works but is not online yet.',
+    note: 'Temperature, humidity and UV are forecast well, AQI and wind moderately, and rain amounts poorly. Extreme smog is still forecast far too low. The dashboard, called LahoreHawa, works but is not online yet.',
     stack: ['Python', 'PyTorch', 'scikit-learn', 'LangGraph', 'Hopsworks', 'Streamlit'],
   },
   {
