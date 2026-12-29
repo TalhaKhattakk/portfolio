@@ -1,8 +1,11 @@
 import { site } from '@/content/site';
 import { ContactForm } from '@/components/ui/contact-form';
+import { GitHubIcon, LinkedInIcon, MailIcon } from '@/components/ui/icons';
 import { SplitHeading } from '@/components/motion/split-heading';
 
-const empty = 'text-muted underline decoration-dashed underline-offset-8';
+const item = 'link inline-flex items-center gap-2.5';
+const newTab = { target: '_blank', rel: 'noopener noreferrer' };
+const NewTab = () => <span className="sr-only"> (opens in a new tab)</span>;
 
 export function Contact() {
   return (
@@ -14,9 +17,10 @@ export function Contact() {
         </div>
         <ContactForm />
         <div className="flex flex-wrap justify-center gap-x-8 gap-y-4 border-t border-line pt-8 font-mono text-sm">
-          {site.email ? <a className="link" href={`mailto:${site.email}`}>{site.email}</a> : <span className={empty}>Email goes here</span>}
-          {site.whatsapp ? <a className="link" href={`https://wa.me/${site.whatsapp}`}>WhatsApp</a> : <span className={empty}>WhatsApp goes here</span>}
-          <a className="link" href={site.github}>GitHub</a>
+          {site.email && <a className={item} href={`mailto:${site.email}`}><MailIcon />{site.email}</a>}
+          {site.whatsapp && <a className={item} href={`https://wa.me/${site.whatsapp}`} {...newTab}>WhatsApp<NewTab /></a>}
+          {site.linkedin && <a className={item} href={site.linkedin} {...newTab}><LinkedInIcon />LinkedIn<NewTab /></a>}
+          <a className={item} href={site.github} {...newTab}><GitHubIcon />GitHub<NewTab /></a>
         </div>
       </div>
     </section>

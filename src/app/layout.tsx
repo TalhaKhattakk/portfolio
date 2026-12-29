@@ -30,7 +30,7 @@ const person = {
   name: site.name,
   jobTitle: site.role,
   url: site.url,
-  sameAs: [site.github],
+  sameAs: [site.github, site.linkedin].filter(Boolean),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

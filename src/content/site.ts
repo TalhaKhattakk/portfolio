@@ -1,12 +1,13 @@
-/** Everything personal lives here. Leave a contact value empty and the site shows a marked space instead. */
+/** Everything personal lives here. Leave email, whatsapp or linkedin empty to hide it. */
 export const site = {
   name: 'Talha Khattak',
   role: 'Software Developer',
   description:
     'Talha Khattak is a Software Developer who builds websites, online stores and apps from start to finish. See BRICKS, Konvert, FreshCart, AQIPredictor and more.',
-  email: '', // e.g. 'hello@example.com'
+  email: 'khattaktalhaa@gmail.com',
   whatsapp: '', // digits only with country code, e.g. '923001234567'
   github: 'https://github.com/TalhaKhattakk',
+  linkedin: 'https://www.linkedin.com/in/TalhaKhattakk',
   url: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
 };
 

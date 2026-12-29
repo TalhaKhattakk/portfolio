@@ -32,7 +32,7 @@ const fields: { id: Field; label: string; type?: string; auto?: string }[] = [
 /** Sends through EmailJS when its keys are set, otherwise opens the visitor's email app. */
 export function ContactForm() {
   const [errors, setErrors] = useState<Errors>({});
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'opened' | 'sending' | 'sent' | 'failed'>('idle');
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -51,6 +51,7 @@ export function ContactForm() {
     if (!canSend) {
       const body = `${values.message}\n\n${values.name}\n${values.email}`;
       window.location.href = `mailto:${site.email}?subject=${encodeURIComponent('New project')}&body=${encodeURIComponent(body)}`;
+      setState('opened');
       return;
     }
     setState('sending');
@@ -93,6 +94,7 @@ export function ContactForm() {
         </Magnetic>
         <p role="status" className="text-muted">
           {!ready && 'This form is not connected yet.'}
+          {state === 'opened' && `Your email app should open with the message ready to send. If it doesn't, write to ${site.email}.`}
           {state === 'sent' && 'Message sent. I will reply by email.'}
           {state === 'failed' && `The message did not send. Please try again${site.email ? ` or email ${site.email}` : ''}.`}
         </p>
