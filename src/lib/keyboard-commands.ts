@@ -8,6 +8,7 @@ const commands = new Map<string, { label: string; href: string }>([
 ]);
 commands.set('work', commands.get('projects')!);
 commands.set('aqi', commands.get('aqipredictor')!);
+commands.set('books', commands.get('book recommender')!);
 
 export const findCommand = (text: string) => commands.get(text.trim().toLowerCase());
 
