@@ -13,6 +13,7 @@ export type Project = {
   next?: string;
   stack: string[];
   live?: string;
+  download?: string; // a Windows installer
   source?: string;
 };
 
@@ -49,7 +50,7 @@ export const projects: Project[] = [
     slug: 'konvert',
     name: 'Konvert',
     kind: 'Windows app',
-    status: 'Working app, version 0.1',
+    status: 'Released, version 0.1',
     line: 'Change a file to another format with one shortcut.',
     summary:
       'A Windows app that turns files into other formats. Select a file, press a shortcut and pick what it should become. Everything happens on your own PC.',
@@ -67,9 +68,10 @@ export const projects: Project[] = [
       'Conversions run in a temporary folder, so a failed one never leaves half a file behind, and existing files are never overwritten.',
       'Office runs hidden with macros switched off, and Konvert stops it if it gets stuck.',
     ],
-    note: 'The app works and I am still improving it. It runs from its source code for now, as there is no installer yet. I publish the code step by step, so GitHub can be a little behind the app.',
-    next: 'An installer, so anyone can use it without setting up Python first.',
+    note: 'The first version is out, with an installer for 64-bit Windows 10 and 11. It is not code-signed yet, so Windows may show a warning before it opens. Every release on GitHub lists a checksum, so you can check your download.',
+    next: 'Sign the installer so the warning goes away, and read the text in scanned PDFs.',
     stack: ['Python', 'PySide6', 'Pillow', 'PDFium'],
+    download: 'https://github.com/TalhaKhattakk/konvert/releases/latest/download/Konvert-Setup.exe',
     source: 'https://github.com/TalhaKhattakk/konvert',
   },
   {
