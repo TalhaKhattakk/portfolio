@@ -8,7 +8,10 @@ export const site = {
   whatsapp: '', // digits only with country code, e.g. '923001234567'
   github: 'https://github.com/TalhaKhattakk',
   linkedin: 'https://www.linkedin.com/in/TalhaKhattakk',
-  url: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+  // The live address. Vercel provides its own; anywhere else, set NEXT_PUBLIC_SITE_URL.
+  url:
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000'),
 };
 
 export const nav = [

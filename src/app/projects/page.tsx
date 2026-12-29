@@ -31,7 +31,7 @@ export default function ProjectsPage() {
               <SlideIn from={flipped ? 'right' : 'left'} className={flipped ? 'md:order-last' : ''}>
                 {/* Same target as the text link below, so keyboards and screen readers skip this one */}
                 <Link href={`/projects/${p.slug}`} tabIndex={-1} aria-hidden="true" className="group block">
-                  <ProjectShot project={p} preload={i === 0} />
+                  <ProjectShot project={p} preload={i === 0} half />
                 </Link>
               </SlideIn>
               <SlideIn from={flipped ? 'left' : 'right'} className="grid gap-4">
