@@ -11,8 +11,9 @@ export function About() {
   useGSAP(() => {
     const mm = gsap.matchMedia();
     mm.add(MOTION_OK, () => {
-      // Words light up as you read down the page
-      const split = SplitText.create(text.current, { type: 'words' });
+      // Words light up as you read down the page. By default SplitText moves the text into a label,
+      // which screen readers may ignore on a paragraph.
+      const split = SplitText.create(text.current, { type: 'words', aria: 'none' });
       gsap.from(split.words, {
         opacity: 0.16,
         stagger: 0.1,
