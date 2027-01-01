@@ -40,7 +40,7 @@ This is the code behind my portfolio. The home page opens with a 3D mechanical k
 
 ## Run it yourself
 
-You need Node.js 20.9 or newer. The version I use is in `.nvmrc`.
+You need Node.js 24, the version in `.nvmrc`.
 
 ```bash
 git clone https://github.com/TalhaKhattakk/portfolio.git

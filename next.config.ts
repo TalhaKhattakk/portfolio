@@ -18,7 +18,6 @@ const csp = [
 const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
-  images: { formats: ['image/avif', 'image/webp'] },
   async headers() {
     return [
       {
