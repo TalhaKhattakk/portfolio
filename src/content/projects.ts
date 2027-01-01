@@ -77,10 +77,10 @@ export const projects: Project[] = [
     slug: 'bricks',
     name: 'BRICKS',
     kind: 'Business management system',
-    status: 'New version built, not online yet',
+    status: 'Live demo',
     line: 'A website and back office for a brick maker.',
     summary:
-      'A website and management system for a fictional brick maker. Customers ask for bulk quotes online, and staff run production, sales and deliveries from one place.',
+      'A website and management system for a fictional brick maker. Customers ask for bulk quotes online, and staff run production, sales and deliveries from one place. Try it as either one, without an account.',
     problem:
       'A brick business has a lot moving at once: kiln batches, workers, trucks, suppliers and bulk orders. When those records are kept apart, it is hard to see how the business is really doing.',
     approach:
@@ -93,12 +93,12 @@ export const projects: Project[] = [
     details: [
       'Each demo visitor works in their own copy, in a separate database from real accounts, so nobody sees what someone else changes.',
       'The server checks the account and its role on every admin request. Signing out ends the session there too, so a copied login stops working.',
-      'Security, request limits and the demo are covered by 34 automated tests, which run on GitHub with every update.',
+      'Limits on sign-ins, forms and new demos are kept in the database, so they still hold when the host runs several copies of the app at once.',
+      'Security, hosting, request limits and the demo are covered by 38 automated tests, which run on GitHub with every update.',
     ],
-    note: 'The new version is built and its code is on GitHub, but it is not online yet. The live site still shows the first version, whose server is offline, so sign-in and quote requests do not work there.',
-    next: 'Put the new version online, so the demo opens with one click from here.',
+    note: 'It is online. Open the live site, choose Try the Live Demo, and pick admin or customer. For a quick tour, order some bricks as the customer, switch to the admin, set a price and mark the order as delivered. The sale, the income and the stock all follow.',
     stack: ['React', 'Tailwind CSS', 'Node.js', 'Express', 'MongoDB'],
-    live: 'https://brick-lime.vercel.app/',
+    live: 'https://bricks-talha.vercel.app/',
     source: 'https://github.com/TalhaKhattakk/BRICKS',
   },
   {
