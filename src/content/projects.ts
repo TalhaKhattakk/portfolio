@@ -47,27 +47,30 @@ export const projects: Project[] = [
     source: 'https://github.com/TalhaKhattakk/konvert',
   },
   {
-    slug: 'aqipredictor',
-    name: 'AQIPredictor',
+    slug: 'lahorehawa',
+    name: 'LahoreHawa',
     kind: 'Forecasting system',
-    status: 'In progress',
+    status: 'Live',
     line: "Tomorrow's air quality and weather for Lahore.",
     summary:
-      'A 24-hour forecast of air quality and weather for Lahore. It collects new data every hour, retrains daily, and writes plain-language warnings.',
+      'A 24-hour forecast of air quality and weather for Lahore, built as an internship project at 10Pearls. It collects new data every hour, retrains daily, and writes plain-language warnings.',
     problem:
-      'Knowing the air is bad right now is not much help. Knowing it will be bad tomorrow lets people plan around it.',
+      'Knowing the air is bad right now is not much help. Knowing it will be bad tomorrow lets people plan around it. The name joins Lahore with hawa, Urdu for air and wind.',
     features: [
       { title: 'Forecast', text: 'AQI, temperature, humidity, rain, UV and wind for the next 24 hours.' },
-      { title: 'Warnings', text: 'Alerts worded for the public, sensitive groups and outdoor workers.' },
+      { title: 'Warnings', text: 'Alerts worded for the public, sensitive groups and outdoor workers, plus a short weather report every morning.' },
+      { title: 'Open results', text: 'The Accuracy page compares the last week of forecasts with what really happened, so anyone can see how good they were.' },
       { title: 'Self-checking', text: 'Live data is compared with the training data, and extra training can start when they drift apart.' },
     ],
     details: [
       'On past data, the AQI error is 17% lower than simply repeating the value from 24 hours earlier. Over the first 122 live hours it was off by 77 points on average, against 109.',
       'A new model replaces the old one only if it scores better on the same validation data.',
       'SHAP explanations show which inputs each forecast relies on most.',
+      'The dashboard keeps its data in memory and refreshes it in the background, instead of loading it all again for every visitor.',
     ],
-    note: 'Temperature, humidity and UV are forecast well, AQI and wind moderately, and rain amounts poorly. Extreme smog is still forecast far too low. The dashboard, called LahoreHawa, works but is not online yet.',
+    note: 'It is live. Temperature, humidity and UV are forecast well, AQI and wind moderately, and rain amounts poorly. Extreme smog is still forecast far too low. It runs on free hosting that goes to sleep after 12 hours without visitors, so you may have to wake it up and wait a little.',
     stack: ['Python', 'PyTorch', 'scikit-learn', 'LangGraph', 'Hopsworks', 'Streamlit'],
+    live: 'https://lahorehawa.streamlit.app/',
     source: 'https://github.com/TalhaKhattakk/AQIPredictor',
   },
   {

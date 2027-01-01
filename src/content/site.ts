@@ -3,7 +3,7 @@ export const site = {
   name: 'Talha Khattak',
   role: 'Software Developer',
   description:
-    'Talha Khattak is a Software Developer who builds websites, online stores and apps from start to finish. See Konvert, AQIPredictor, BRICKS, FreshCart and more.',
+    'Talha Khattak is a Software Developer who builds websites, online stores and apps from start to finish. See Konvert, LahoreHawa, BRICKS, FreshCart and more.',
   email: 'khattaktalhaa@gmail.com',
   whatsapp: '', // digits only with country code, e.g. '923001234567'
   github: 'https://github.com/TalhaKhattakk',

@@ -7,7 +7,7 @@ const commands = new Map<string, { label: string; href: string }>([
   ...projects.map((p) => [p.name.toLowerCase(), { label: p.name, href: `/projects/${p.slug}` }] as const),
 ]);
 commands.set('work', commands.get('projects')!);
-commands.set('aqi', commands.get('aqipredictor')!);
+commands.set('aqi', commands.get('lahorehawa')!);
 commands.set('books', commands.get('book recommender')!);
 
 export const findCommand = (text: string) => commands.get(text.trim().toLowerCase());
